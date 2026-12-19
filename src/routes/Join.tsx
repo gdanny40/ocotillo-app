@@ -1,0 +1,76 @@
+import { useState, type FormEvent } from 'react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Header } from '../components/Header'
+import { supabase, isConfigured } from '../lib/supabase'
+import { useSession } from '../lib/session'
+
+/** Step 1: email + 6-digit code. Same flow for new members and returning ones. */
+export function Join() {
+  const [params] = useSearchParams()
+  const signingIn = params.get('mode') === 'signin'
+  const { session, profile } = useSession()
+  const nav = useNavigate()
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  if (session) return <Navigate to={profile ? '/app' : '/join/details'} replace />
+
+  async function sendCode(e: FormEvent) {
+    e.preventDefault()
+    if (!supabase) return
+    setBusy(true); setError(null)
+    // Same response whether or not the email exists, so the form can't be used to look up members.
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } })
+    setBusy(false)
+    if (error) setError('We couldn’t send a code right now. Try again in a minute.')
+    else setSent(true)
+  }
+
+  async function verify(e: FormEvent) {
+    e.preventDefault()
+    if (!supabase) return
+    setBusy(true); setError(null)
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' })
+    setBusy(false)
+    if (error) setError('That code didn’t work or has expired. Request a new one.')
+    else nav('/app', { replace: true })
+  }
+
+  return (
+    <>
+      <Header showAvatar={false} />
+      <main className="screen">
+        <p className="eyebrow">{signingIn ? 'Welcome back' : 'Join the company'}</p>
+        <h1 className="title">{signingIn ? 'Sign in' : 'Create your account'}</h1>
+        {!isConfigured && (
+          <div className="card"><b>Preview mode.</b> <span className="muted">Sign-in turns on once the Supabase project is connected.</span></div>
+        )}
+        <div className="card">
+          {!sent ? (
+            <form onSubmit={sendCode}>
+              <p className="muted" style={{ marginTop: 0 }}>We’ll email you a 6-digit code. No password to remember.</p>
+              <label htmlFor="email">Email</label>
+              <input id="email" type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              <p />
+              <button className="btn block" disabled={busy || !isConfigured}>{busy ? 'Sending…' : 'Email me a code'}</button>
+            </form>
+          ) : (
+            <form onSubmit={verify}>
+              <p className="muted" style={{ marginTop: 0 }}>If {email} can receive mail, a code is on its way. It expires in a few minutes.</p>
+              <label htmlFor="code">6-digit code</label>
+              <input id="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value)} />
+              <p />
+              <button className="btn block" disabled={busy}>{busy ? 'Checking…' : 'Continue'}</button>
+              <p />
+              <button type="button" className="btn ghost block" onClick={() => { setSent(false); setCode('') }}>Use a different email</button>
+            </form>
+          )}
+          {error && <p role="alert" style={{ color: 'var(--bloom)' }}>{error}</p>}
+        </div>
+      </main>
+    </>
+  )
+}

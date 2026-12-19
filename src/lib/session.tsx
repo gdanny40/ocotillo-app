@@ -1,0 +1,87 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from './supabase'
+import type { Profile, Role } from './types'
+
+interface SessionState {
+  loading: boolean
+  session: Session | null
+  profile: Profile | null
+  roles: Role[]
+  /** The role whose tabs to show. Roles are read from the server, never chosen by the client. */
+  primaryRole: Role | null
+  refresh: () => Promise<void>
+  signOut: () => Promise<void>
+}
+
+const Ctx = createContext<SessionState | null>(null)
+
+const ROLE_ORDER: Role[] = ['owner', 'coach', 'parent', 'dancer']
+
+// Dev-only preview so the UI can be reviewed before Supabase exists: /app?preview=owner
+function devPreview(): { profile: Profile; roles: Role[] } | null {
+  if (!import.meta.env.DEV || supabase) return null
+  const p = new URLSearchParams(location.search).get('preview') ?? sessionStorage.getItem('preview')
+  if (!p) return null
+  sessionStorage.setItem('preview', p)
+  const role = (['owner', 'coach', 'dancer', 'parent', 'pending'].includes(p) ? p : 'dancer') as Role | 'pending'
+  const pending = role === 'pending'
+  return {
+    profile: {
+      id: 'preview', email: 'preview@example.com', full_name: 'Preview Member', phone: null,
+      account_type: role === 'parent' ? 'parent' : 'dancer', status: pending ? 'pending' : 'approved'
+    },
+    roles: pending ? [] : [role as Role]
+  }
+}
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [loading, setLoading] = useState(true)
+  const [session, setSession] = useState<Session | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [roles, setRoles] = useState<Role[]>([])
+
+  async function load(s: Session | null) {
+    setSession(s)
+    if (!supabase || !s) {
+      const preview = devPreview()
+      setProfile(preview?.profile ?? null)
+      setRoles(preview?.roles ?? [])
+      setLoading(false)
+      return
+    }
+    const [{ data: p }, { data: r }] = await Promise.all([
+      supabase.from('profiles').select('id,email,full_name,phone,account_type,status').eq('id', s.user.id).maybeSingle(),
+      supabase.from('user_roles').select('role').eq('user_id', s.user.id)
+    ])
+    setProfile((p as Profile) ?? null)
+    setRoles(((r ?? []) as { role: Role }[]).map((x) => x.role))
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    if (!supabase) { void load(null); return }
+    supabase.auth.getSession().then(({ data }) => load(data.session))
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { void load(s) })
+    return () => sub.subscription.unsubscribe()
+  }, [])
+
+  const primaryRole = ROLE_ORDER.find((r) => roles.includes(r)) ?? null
+
+  const value: SessionState = {
+    loading, session, profile, roles, primaryRole,
+    refresh: () => load(session),
+    signOut: async () => {
+      sessionStorage.removeItem('preview')
+      if (supabase) await supabase.auth.signOut()
+      await load(null)
+    }
+  }
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+export function useSession() {
+  const v = useContext(Ctx)
+  if (!v) throw new Error('useSession outside SessionProvider')
+  return v
+}
