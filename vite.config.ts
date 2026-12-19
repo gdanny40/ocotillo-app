@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/*.png', 'icons/*.svg'],
+      includeAssets: ['brand/*.svg', 'icons/*.png', 'icons/*.svg'],
       manifest: {
         name: 'Ocotillo Dance Company',
         short_name: 'Ocotillo',

@@ -13,22 +13,19 @@ body {
 h1, h2, h3 { font-family: var(--font-display); font-weight: 500; margin: 0 0 .4em; }
 a { color: inherit; }
 
-/* ---------- Header: dark cloth with gold/wine piping ---------- */
+/* ---------- Header: dark cloth, wine border with gold piping (matches demo) ---------- */
 .hdr {
   position: sticky; top: 0; z-index: 10;
-  padding: calc(var(--safe-top) + 10px) 18px 10px;
-  min-height: calc(var(--header-h) + var(--safe-top));
-  display: flex; align-items: center; justify-content: space-between;
-  background:
-    repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, transparent 2px 5px),
-    linear-gradient(180deg, var(--obsidian-2), var(--obsidian));
-  border-bottom: 1px solid var(--gold);
-  box-shadow: 0 2px 0 var(--oxblood), 0 3px 0 rgba(198,161,91,.35);
+  padding: calc(var(--safe-top) + 12px) 18px 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--cloth);
+  border-bottom: 3px solid var(--oxblood);
+  box-shadow: 0 2px 0 var(--gold);
   color: var(--champagne);
 }
-.wordmark { display: flex; flex-direction: column; line-height: 1; text-decoration: none; }
-.wordmark b { font-family: var(--font-display); font-weight: 500; font-size: 24px; letter-spacing: .14em; color: var(--champagne); }
-.wordmark small { font-size: 8.5px; letter-spacing: .48em; color: var(--gold); margin-top: 4px; }
+.brand { display: flex; align-items: center; gap: 5px; flex: 1; max-width: 310px; text-decoration: none; }
+.brand .bloom { width: 33px; max-height: 40px; object-fit: contain; }
+.brand .word { width: min(180px, 100%); height: 37px; object-fit: contain; }
 .avatar {
   width: 36px; height: 36px; border-radius: 50%;
   border: 1px solid var(--gold); background: var(--oxblood);
@@ -45,12 +42,12 @@ a { color: inherit; }
 .eyebrow { font-size: 10.5px; letter-spacing: .28em; text-transform: uppercase; color: var(--oxblood); font-weight: 600; }
 .title { font-size: 32px; color: var(--ink); }
 .card {
-  background: var(--ivory);
-  border-radius: var(--radius);
-  padding: 16px;
+  background: var(--paper);
+  border-radius: 15px;
+  padding: 17px;
   margin: 12px 0;
-  border: 1px solid rgba(198,161,91,.35);
-  box-shadow: 0 1px 0 rgba(100,27,37,.08);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 2px #32201006;
 }
 .card h3 { font-size: 21px; }
 .muted { color: var(--muted); }
@@ -85,11 +82,9 @@ input:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px;
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
   height: calc(var(--tabbar-h) + var(--safe-bottom));
   padding-bottom: var(--safe-bottom);
-  background:
-    repeating-linear-gradient(-45deg, rgba(255,255,255,.018) 0 2px, transparent 2px 5px),
-    var(--obsidian);
-  border-top: 1px solid var(--gold);
-  box-shadow: 0 -2px 0 var(--oxblood);
+  background: var(--cloth);
+  border-top: 3px solid var(--oxblood);
+  box-shadow: 0 -2px 0 var(--gold);
 }
 .tabs a {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -97,6 +92,7 @@ input:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px;
   font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
 }
 .tabs a.active { color: var(--gold); }
+.tabs a.active::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--bloom); }
 .tabs svg { width: 22px; height: 22px; }
 
 /* ---------- Public landing ---------- */
@@ -106,11 +102,13 @@ input:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px;
   padding: calc(var(--safe-top) + 40px) 24px calc(var(--safe-bottom) + 40px);
   color: var(--champagne);
   background:
-    radial-gradient(120% 70% at 80% 10%, rgba(182,47,52,.22), transparent 60%),
-    linear-gradient(180deg, var(--obsidian-2), var(--obsidian));
+    linear-gradient(180deg, rgba(16,15,16,.35), var(--obsidian) 62%),
+    url('/brand/fallen-petals-tonal.svg') center top / 240px auto repeat,
+    var(--obsidian);
 }
 .hero .rule { width: 56px; height: 1px; background: var(--gold); margin: 18px 0; }
-.hero h1 { font-size: 46px; letter-spacing: .12em; line-height: 1; }
+.hero .logo { width: min(320px, 86%); height: auto; margin: 0 0 4px -6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .hero .tag { font-family: var(--font-display); font-style: italic; font-size: 22px; color: var(--gold-soft); }
 .hero .btn { margin-top: 12px; }
 .hero .btn.ghost { color: var(--champagne); }

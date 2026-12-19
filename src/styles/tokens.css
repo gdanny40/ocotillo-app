@@ -10,9 +10,14 @@
   --gold-soft: #d8bd86;
   --champagne: #e7dfd1;
   --ivory: #f6f1e7;
+  --paper: #f9f5ed;
+  --line: #d2c4b3;
+  --cloth: repeating-linear-gradient(118deg, #ffffff05 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(32deg, #00000050 0 1px, transparent 1px 4px),
+    linear-gradient(130deg, #1e1d1c, #100f10 65%);
   --bloom: #b62f34;
   --ink: #1d1a1b;
-  --muted: #6e6466;
+  --muted: #766c64;
 
   --font-display: 'Cormorant Garamond', 'Times New Roman', serif;
   --font-body: 'Montserrat', system-ui, -apple-system, sans-serif;

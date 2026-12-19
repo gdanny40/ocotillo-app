@@ -6,9 +6,9 @@ export function Header({ showAvatar = true }: { showAvatar?: boolean }) {
   const initials = (profile?.full_name ?? '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
   return (
     <header className="hdr">
-      <Link to="/app" className="wordmark" aria-label="Ocotillo Dance Company home">
-        <b>OCOTILLO</b>
-        <small>DANCE COMPANY</small>
+      <Link to="/app" className="brand" aria-label="Ocotillo Dance Company home">
+        <img className="bloom" src="/brand/single-flower.svg" alt="" />
+        <img className="word" src="/brand/wordmark-gold.svg" alt="Ocotillo Dance Company" />
       </Link>
       {showAvatar && profile && (
         <Link to="/app/profile" className="avatar" aria-label="Your profile">{initials}</Link>

@@ -4,8 +4,8 @@ export function Landing() {
   return (
     <section className="hero">
       <p className="eyebrow" style={{ color: 'var(--gold)' }}>El Paso, Texas</p>
-      <h1>OCOTILLO</h1>
-      <p style={{ letterSpacing: '.48em', fontSize: 10, color: 'var(--gold)', margin: 0 }}>DANCE COMPANY</p>
+      <h1 className="sr-only">Ocotillo Dance Company</h1>
+      <img className="logo" src="/brand/logo-primary.svg" alt="" />
       <div className="rule" />
       <p className="tag">Rooted in rhythm. Made to bloom.</p>
       <p style={{ opacity: .8, lineHeight: 1.6 }}>
