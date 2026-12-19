@@ -1,0 +1,114 @@
+@import './tokens.css';
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--obsidian);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 500; margin: 0 0 .4em; }
+a { color: inherit; }
+
+/* ---------- Header: dark cloth, wine border with gold piping (matches demo) ---------- */
+.hdr {
+  position: sticky; top: 0; z-index: 10;
+  padding: calc(var(--safe-top) + 12px) 18px 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--cloth);
+  border-bottom: 3px solid var(--oxblood);
+  box-shadow: 0 2px 0 var(--gold);
+  color: var(--champagne);
+}
+.brand { display: flex; align-items: center; gap: 5px; flex: 1; max-width: 310px; text-decoration: none; }
+.brand .bloom { width: 33px; max-height: 40px; object-fit: contain; }
+.brand .word { width: min(180px, 100%); height: 37px; object-fit: contain; }
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--gold); background: var(--oxblood);
+  color: var(--champagne); display: grid; place-items: center;
+  font-weight: 600; font-size: 13px; text-decoration: none;
+}
+
+/* ---------- Main content: warm ivory cards ---------- */
+.screen {
+  min-height: calc(100% - var(--header-h));
+  padding: 18px 16px calc(var(--tabbar-h) + var(--safe-bottom) + 24px);
+  background: var(--champagne);
+}
+.eyebrow { font-size: 10.5px; letter-spacing: .28em; text-transform: uppercase; color: var(--oxblood); font-weight: 600; }
+.title { font-size: 32px; color: var(--ink); }
+.card {
+  background: var(--paper);
+  border-radius: 15px;
+  padding: 17px;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 2px #32201006;
+}
+.card h3 { font-size: 21px; }
+.muted { color: var(--muted); }
+.pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 600; letter-spacing: .04em; }
+.pill.pending { background: #f1e4c6; color: #7a5a1c; }
+.pill.ok { background: #e3ead9; color: #3f5a2a; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; padding: 0 20px; border-radius: 99px;
+  font: 600 13px/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase;
+  border: 1px solid var(--gold); background: var(--oxblood); color: var(--champagne);
+  cursor: pointer; text-decoration: none;
+}
+.btn.ghost { background: transparent; color: var(--oxblood); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn.block { width: 100%; }
+
+label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .06em; margin: 14px 0 6px; }
+input, select {
+  width: 100%; min-height: 46px; padding: 0 14px; font: 16px var(--font-body);
+  border-radius: 10px; border: 1px solid #cdbfa6; background: #fff; color: var(--ink);
+}
+input:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.choice button { min-height: 72px; border-radius: 12px; border: 1px solid #cdbfa6; background: #fff; font: 600 14px var(--font-body); cursor: pointer; }
+.choice button[aria-pressed='true'] { border-color: var(--oxblood); background: #f7ebe9; box-shadow: inset 0 0 0 1px var(--oxblood); }
+
+/* ---------- Fixed bottom tab bar ---------- */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  height: calc(var(--tabbar-h) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: var(--cloth);
+  border-top: 3px solid var(--oxblood);
+  box-shadow: 0 -2px 0 var(--gold);
+}
+.tabs a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: rgba(231,223,209,.62); text-decoration: none;
+  font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+}
+.tabs a.active { color: var(--gold); }
+.tabs a.active::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--bloom); }
+.tabs svg { width: 22px; height: 22px; }
+
+/* ---------- Public landing ---------- */
+.hero {
+  min-height: 100%;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: calc(var(--safe-top) + 40px) 24px calc(var(--safe-bottom) + 40px);
+  color: var(--champagne);
+  background:
+    linear-gradient(180deg, rgba(16,15,16,.35), var(--obsidian) 62%),
+    url('/brand/fallen-petals-tonal.svg') center top / 240px auto repeat,
+    var(--obsidian);
+}
+.hero .rule { width: 56px; height: 1px; background: var(--gold); margin: 18px 0; }
+.hero .logo { width: min(320px, 86%); height: auto; margin: 0 0 4px -6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hero .tag { font-family: var(--font-display); font-style: italic; font-size: 22px; color: var(--gold-soft); }
+.hero .btn { margin-top: 12px; }
+.hero .btn.ghost { color: var(--champagne); }

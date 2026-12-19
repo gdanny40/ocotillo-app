@@ -1,0 +1,30 @@
+/* Brand Book v4: Obsidian 65% / Oxblood 20% / Antique Gold 10% / Champagne 5%.
+   Bloom Red is a sparing accent only. */
+:root {
+  --obsidian: #100f10;
+  --obsidian-2: #1a1417;
+  --charcoal-petal: #2b292b;
+  --oxblood: #641b25;
+  --wine: #4a141c;
+  --gold: #c6a15b;
+  --gold-soft: #d8bd86;
+  --champagne: #e7dfd1;
+  --ivory: #f6f1e7;
+  --paper: #f9f5ed;
+  --line: #d2c4b3;
+  --cloth: repeating-linear-gradient(118deg, #ffffff05 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(32deg, #00000050 0 1px, transparent 1px 4px),
+    linear-gradient(130deg, #1e1d1c, #100f10 65%);
+  --bloom: #b62f34;
+  --ink: #1d1a1b;
+  --muted: #766c64;
+
+  --font-display: 'Cormorant Garamond', 'Times New Roman', serif;
+  --font-body: 'Montserrat', system-ui, -apple-system, sans-serif;
+
+  --radius: 14px;
+  --header-h: 64px;
+  --tabbar-h: 68px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
