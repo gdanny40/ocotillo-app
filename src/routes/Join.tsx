@@ -23,7 +23,7 @@ export function Join() {
     if (!supabase) return
     setBusy(true); setError(null)
     // Same response whether or not the email exists, so the form can't be used to look up members.
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } })
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo: `${location.origin}/app` } })
     setBusy(false)
     if (error) setError('We couldn’t send a code right now. Try again in a minute.')
     else setSent(true)
@@ -51,15 +51,15 @@ export function Join() {
         <div className="card">
           {!sent ? (
             <form onSubmit={sendCode}>
-              <p className="muted" style={{ marginTop: 0 }}>We’ll email you a 6-digit code. No password to remember.</p>
+              <p className="muted" style={{ marginTop: 0 }}>We’ll email you a sign-in link or code. No password to remember.</p>
               <label htmlFor="email">Email</label>
               <input id="email" type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
               <p />
-              <button className="btn block" disabled={busy || !isConfigured}>{busy ? 'Sending…' : 'Email me a code'}</button>
+              <button className="btn block" disabled={busy || !isConfigured}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
             </form>
           ) : (
             <form onSubmit={verify}>
-              <p className="muted" style={{ marginTop: 0 }}>If {email} can receive mail, a code is on its way. It expires in a few minutes.</p>
+              <p className="muted" style={{ marginTop: 0 }}>Check {email}. Tap the link in the email, or enter the 6-digit code if your email shows one. It expires in a few minutes.</p>
               <label htmlFor="code">6-digit code</label>
               <input id="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value)} />
               <p />
