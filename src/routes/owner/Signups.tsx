@@ -1,0 +1,64 @@
+import { useState } from 'react'
+import { approveMember, listSignups, rejectMember, type SignupRow } from '../../lib/api'
+import { useLoad } from '../../lib/useLoad'
+import { LoadState } from '../../components/State'
+
+type Filter = 'pending' | 'approved' | 'rejected'
+
+function age(birthdate: string | null) {
+  if (!birthdate) return null
+  const b = new Date(birthdate), n = new Date()
+  let a = n.getFullYear() - b.getFullYear()
+  if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--
+  return a
+}
+
+export function Signups() {
+  const [filter, setFilter] = useState<Filter>('pending')
+  const { data, error, loading, reload } = useLoad(() => listSignups(filter), [filter])
+  const [busy, setBusy] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  async function act(row: SignupRow, fn: (id: string) => Promise<void>) {
+    setBusy(row.id); setActionError(null)
+    try { await fn(row.id); await reload() }
+    catch (e) { setActionError(e instanceof Error ? e.message : 'That didn’t work.') }
+    finally { setBusy(null) }
+  }
+
+  return (
+    <>
+      <p className="eyebrow">Owner</p>
+      <h1 className="title">Signups</h1>
+      <div className="seg" role="tablist">
+        {(['pending', 'approved', 'rejected'] as Filter[]).map((f) => (
+          <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)}>{f[0].toUpperCase() + f.slice(1)}</button>
+        ))}
+      </div>
+      {actionError && <div className="card" role="alert" style={{ color: 'var(--bloom)' }}>{actionError}</div>}
+      <LoadState loading={loading} error={error} empty={!!data && data.length === 0} emptyText={filter === 'pending' ? 'No signups waiting. Share the join link to get people in.' : `No ${filter} members yet.`} />
+      {data?.map((row) => {
+        const kids = row.guardian_links.map((g) => g.dancers).filter(Boolean) as { id: string; full_name: string; birthdate: string | null }[]
+        return (
+          <div className="card" key={row.id}>
+            <span className="pill pending" style={{ float: 'right' }}>{row.account_type === 'parent' ? 'Parent' : 'Dancer'}</span>
+            <h3>{row.full_name}</h3>
+            <p className="muted" style={{ margin: '0 0 6px' }}>{row.email}{row.phone ? ` · ${row.phone}` : ''}</p>
+            {kids.length > 0 && (
+              <ul style={{ margin: '6px 0 10px', paddingLeft: 18 }}>
+                {kids.map((k) => <li key={k.id}>{k.full_name}{age(k.birthdate) !== null ? `, ${age(k.birthdate)}` : ''}</li>)}
+              </ul>
+            )}
+            <p className="muted" style={{ fontSize: 12 }}>Signed up {new Date(row.created_at).toLocaleDateString()}</p>
+            {filter !== 'approved' && (
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn" disabled={busy === row.id} onClick={() => act(row, approveMember)}>Approve</button>
+                {filter === 'pending' && <button className="btn ghost" disabled={busy === row.id} onClick={() => act(row, rejectMember)}>Reject</button>}
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </>
+  )
+}

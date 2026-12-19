@@ -7,6 +7,15 @@ import { Pending } from './routes/Pending'
 import { Placeholder } from './routes/Placeholder'
 import { Profile } from './routes/Profile'
 import { SignupDetails } from './routes/SignupDetails'
+import { MyDancers } from './routes/MyDancers'
+import { Signups } from './routes/owner/Signups'
+import { OwnerTeams } from './routes/owner/Teams'
+import { useSession } from './lib/session'
+
+function TeamsRoute() {
+  const { primaryRole } = useSession()
+  return primaryRole === 'owner' ? <OwnerTeams /> : <MyDancers eyebrow="Company" title="Teams" />
+}
 
 export function App() {
   return (
@@ -17,9 +26,9 @@ export function App() {
       <Route path="/pending" element={<Pending />} />
       <Route path="/app" element={<AppShell />}>
         <Route index element={<Home />} />
-        <Route path="signups" element={<Placeholder eyebrow="Owner" title="Signups" note="Review and approve new members. Wired up in Phase 3." />} />
-        <Route path="teams" element={<Placeholder eyebrow="Company" title="Teams" note="Team rosters and placements. Wired up in Phase 3." />} />
-        <Route path="dancers" element={<Placeholder eyebrow="Family" title="My dancers" note="The dancers linked to your account." />} />
+        <Route path="signups" element={<Signups />} />
+        <Route path="teams" element={<TeamsRoute />} />
+        <Route path="dancers" element={<MyDancers />} />
         <Route path="schedule" element={<Placeholder eyebrow="Calendar" title="Schedule" note="Class and practice schedule arrives in the next release." />} />
         <Route path="profile" element={<Profile />} />
       </Route>
