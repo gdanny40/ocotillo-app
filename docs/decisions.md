@@ -31,5 +31,5 @@
 - **Points live in the database** (`studio_settings`): on time +10, late +4, absent -5, excused 0, plus staff awards
   for homework in early, quizzes and bonuses (`point_awards`). The season start date resets the board.
 - **Levels:** 1-3 stars, then bronze, silver, gold trophy, then Golden Ocotillo (0 / 50 / 100 / 175 / 275 / 400 / 550).
-- **Leaderboard visibility:** members see their own teams' names, levels and points; full counts only for themselves
-  and their kids. Staff see everything, set each dancer as lead/follow, and can rank leads and follows separately.
+- **Leaderboard visibility (Danny, for retention):** members see only the top 5 on their teams plus their own row
+  (and their kids'), with full counts only for themselves; their own score card is also on Profile. Staff see everything, set each dancer as lead/follow, and can rank leads and follows separately.

@@ -206,7 +206,7 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 .progress { height: 8px; border-radius: 99px; background: #eadfcd; overflow: hidden; margin-top: 12px; }
 .progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--oxblood)); }
 .lb-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
-.lb-row:first-of-type { border-top: 0; }
+.lb-row:first-of-type, .seg + .lb-row, [role="tablist"] ~ .lb-row:first-of-type { border-top: 0; }
 .lb-row.me { background: #f4e9d6; margin: 0 -10px; padding: 10px; border-radius: 10px; }
 .lb-rank { width: 22px; text-align: right; font-weight: 700; color: var(--oxblood); flex: none; }
 .lb-name { flex: 1; min-width: 0; }
@@ -215,3 +215,4 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 .lb-role { flex: none !important; width: 84px; min-height: 34px; padding: 0 6px; font-size: 13px; }
 /* Six tabs (Danny's view) on a narrow phone */
 .tabs:has(a:nth-child(6)) a { letter-spacing: .03em; font-size: 9.5px; }
+.lb-gap { text-align: center; color: var(--muted); letter-spacing: .3em; padding: 2px 0; border-top: 1px solid var(--line); }

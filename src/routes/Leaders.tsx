@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { Fragment, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { listTeams } from '../lib/api'
 import {
@@ -16,7 +16,7 @@ const ROLE_LABEL: Record<DanceRole, string> = { lead: 'Lead', follow: 'Follow', 
 
 function signed(n: number) { return n > 0 ? `+${n}` : String(n) }
 
-function MyCard({ row, total, staff }: { row: LeaderRow; total: number; staff: boolean }) {
+function MyCard({ row, staff }: { row: LeaderRow; staff: boolean }) {
   const hist = useLoad(() => pointsHistory(row.dancer_id), [row.dancer_id])
   const [open, setOpen] = useState(false)
   const { level, next, toNext } = levelFor(row.points)
@@ -29,7 +29,7 @@ function MyCard({ row, total, staff }: { row: LeaderRow; total: number; staff: b
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         <LevelIcon level={level} size="lg" />
         <div style={{ flex: 1 }}>
-          <p className="eyebrow" style={{ margin: 0 }}>{row.full_name} · #{row.rank} of {total}</p>
+          <p className="eyebrow" style={{ margin: 0 }}>{row.full_name} · #{row.rank} of {row.total}</p>
           <h3 style={{ margin: '2px 0' }}>{row.points} points</h3>
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>{level.name}{next ? ` · ${toNext} to ${next.name}` : ' · top level!'}</p>
         </div>
@@ -129,6 +129,12 @@ function SettingsForm({ s, onSaved }: { s: StudioSettings; onSaved: () => void }
   )
 }
 
+/** The signed-in member's own score cards (their kids' for a parent). Used on Leaders and Profile. */
+export function MyPointsCards() {
+  const board = useLoad(() => leaderboard(null))
+  return <>{(board.data ?? []).filter((r) => r.is_mine).map((r) => <MyCard key={r.dancer_id} row={r} staff={false} />)}</>
+}
+
 export function Leaders() {
   const { primaryRole } = useSession()
   const staff = primaryRole === 'owner' || primaryRole === 'coach'
@@ -160,7 +166,7 @@ export function Leaders() {
         </div>
       )}
 
-      {mine.map((r) => <MyCard key={r.dancer_id} row={r} total={rows.length} staff={false} />)}
+      {mine.map((r) => <MyCard key={r.dancer_id} row={r} staff={false} />)}
 
       <div className="card">
         {(teams.data?.length ?? 0) > 1 && (
@@ -178,8 +184,10 @@ export function Leaders() {
         <LoadState loading={board.loading} error={board.error} empty={!!board.data && shown.length === 0}
           emptyText={filter === 'all' ? 'No dancers yet. Place dancers on a team to start the leaderboard.' : `No ${filter}s marked yet.${staff ? ' Set lead or follow for each dancer in the Everyone view.' : ''}`} />
         {shown.map((r, i) => (
-          <div key={r.dancer_id} className={`lb-row${r.is_mine && !staff ? ' me' : ''}`}>
-            <span className="lb-rank">{filter === 'all' ? r.rank : i + 1}</span>
+          <Fragment key={r.dancer_id}>
+          {!staff && i > 0 && r.rank > 5 && shown[i - 1].rank <= 5 && <div className="lb-gap" aria-hidden="true">···</div>}
+          <div className={`lb-row${r.is_mine && !staff ? ' me' : ''}`}>
+            <span className="lb-rank">{filter === 'all' || !staff ? r.rank : i + 1}</span>
             <LevelBadge points={r.points} size="sm" />
             <span className="lb-name">
               {r.full_name}
@@ -197,7 +205,11 @@ export function Leaders() {
             )}
             <strong className="lb-pts">{r.points}</strong>
           </div>
+          </Fragment>
         ))}
+        {!staff && rows.length > 0 && (
+          <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>The board shows the top 5. Your own score is always shown to you, and only Danny sees everyone’s.</p>
+        )}
         {staff && filter !== 'all' && shown.length > 0 && (
           <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>Ranked within {filter}s, so you can pick the top leads and follows in pairs.</p>
         )}
@@ -225,7 +237,7 @@ function StaffHistory({ rows }: { rows: LeaderRow[] }) {
         <option value="">Choose a dancer…</option>
         {rows.slice().sort((a, b) => a.full_name.localeCompare(b.full_name)).map((r) => <option key={r.dancer_id} value={r.dancer_id}>{r.full_name}</option>)}
       </select>
-      {row && <MyCard row={row} total={rows.length} staff />}
+      {row && <MyCard row={row} staff />}
     </>
   )
 }

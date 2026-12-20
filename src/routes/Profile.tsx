@@ -3,6 +3,7 @@ import { Avatar } from '../components/Avatar'
 import { removeAvatar, uploadAvatar } from '../lib/photos'
 import { useSession } from '../lib/session'
 import { isConfigured } from '../lib/supabase'
+import { MyPointsCards } from './Leaders'
 
 export function Profile() {
   const { profile, roles, signOut, refresh, session } = useSession()
@@ -51,6 +52,7 @@ export function Profile() {
         <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>Only you and Danny can see your photo for now.</p>
         {error && <p role="alert" style={{ color: 'var(--bloom)' }}>{error}</p>}
       </div>
+      {isConfigured && <MyPointsCards />}
       <button className="btn ghost block" onClick={signOut}>Sign out</button>
     </>
   )

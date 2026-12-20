@@ -17,7 +17,7 @@ function MyPoints() {
       {mine.map((r) => (
         <div key={r.dancer_id} style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0' }}>
           <LevelBadge points={r.points} />
-          <span style={{ flex: 1 }}>{mine.length > 1 ? `${r.full_name}: ` : ''}<strong>{r.points} pts</strong> · #{r.rank} of {board.data!.length}</span>
+          <span style={{ flex: 1 }}>{mine.length > 1 ? `${r.full_name}: ` : ''}<strong>{r.points} pts</strong> · #{r.rank} of {r.total}</span>
         </div>
       ))}
     </Link>

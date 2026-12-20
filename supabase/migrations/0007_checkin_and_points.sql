@@ -410,11 +410,11 @@ begin
 end $$;
 
 -- ---------- leaderboard ----------
--- Staff see every approved dancer with full counts. Members see the dancers on their own
--- teams (names, points, rank) and full counts only for themselves and their kids.
+-- Staff see every approved dancer with full counts. Members see the top 5 on their own
+-- teams (names, points, rank) plus themselves and their kids, with full counts only for those.
 create or replace function public.leaderboard(p_team uuid default null)
 returns table (
-  dancer_id uuid, full_name text, dance_role text, team_names text, points int, rank int,
+  dancer_id uuid, full_name text, dance_role text, team_names text, points int, rank int, total int,
   on_time int, late int, absent int, excused int, review int, bonus int, is_mine boolean
 ) language plpgsql stable security definer set search_path = public as $$
 declare
@@ -452,17 +452,25 @@ begin
       (select string_agg(t.name, ', ' order by t.name) from team_memberships m join teams t on t.id = m.team_id where m.dancer_id = v.id) as tnames
     from visible v
   )
-  select a.id, a.full_name, a.dance_role, a.tnames, (a.att_pts + a.bonus_pts),
-    (rank() over (order by a.att_pts + a.bonus_pts desc))::int,
-    case when staff or a.mine then a.n_on end,
-    case when staff or a.mine then a.n_late end,
-    case when staff or a.mine then a.n_abs end,
-    case when staff or a.mine then a.n_exc end,
-    case when staff or a.mine then a.n_rev end,
-    case when staff or a.mine then a.bonus_pts end,
-    a.mine
-  from agg a
-  order by 5 desc, a.full_name;
+  , ranked as (
+    select a.*, (a.att_pts + a.bonus_pts) as pts,
+      (rank() over (order by a.att_pts + a.bonus_pts desc))::int as rnk,
+      (count(*) over ())::int as n_total
+    from agg a
+  )
+  select r.id, r.full_name, r.dance_role, r.tnames, r.pts, r.rnk, r.n_total,
+    case when staff or r.mine then r.n_on end,
+    case when staff or r.mine then r.n_late end,
+    case when staff or r.mine then r.n_abs end,
+    case when staff or r.mine then r.n_exc end,
+    case when staff or r.mine then r.n_rev end,
+    case when staff or r.mine then r.bonus_pts end,
+    r.mine
+  from ranked r
+  -- Members see only the top 5 plus their own (and their kids') row, so nobody sees
+  -- the bottom of the board. Staff see everyone.
+  where staff or r.mine or r.rnk <= 5
+  order by 5 desc, r.full_name;
 end $$;
 
 -- One dancer's season, newest first: every class and every award.

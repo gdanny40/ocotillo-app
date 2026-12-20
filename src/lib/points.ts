@@ -68,6 +68,8 @@ export interface LeaderRow {
   team_names: string | null
   points: number
   rank: number
+  /** Everyone on the board, including rows a member isn't shown. */
+  total: number
   on_time: number | null
   late: number | null
   absent: number | null
