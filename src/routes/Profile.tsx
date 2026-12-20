@@ -3,6 +3,8 @@ import { Avatar } from '../components/Avatar'
 import { removeAvatar, uploadAvatar } from '../lib/photos'
 import { useSession } from '../lib/session'
 import { isConfigured } from '../lib/supabase'
+import { Link } from 'react-router-dom'
+import { useOnboarding } from '../lib/onboarding'
 
 export function Profile() {
   const { profile, roles, signOut, refresh, session } = useSession()
@@ -51,7 +53,32 @@ export function Profile() {
         <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>Only you and Danny can see your photo for now.</p>
         {error && <p role="alert" style={{ color: 'var(--bloom)' }}>{error}</p>}
       </div>
+      <Agreements />
       <button className="btn ghost block" onClick={signOut}>Sign out</button>
     </>
+  )
+}
+
+function Agreements() {
+  const { required, isDone, signed, loading } = useOnboarding()
+  if (loading || required.length === 0) return null
+  const items = [
+    { key: 'welcome' as const, label: 'Welcome, mission & values', to: '/welcome' },
+    { key: 'team' as const, label: 'Team agreement (dues & attendance)', to: '/agreement' }
+  ].filter((i) => required.includes(i.key))
+  return (
+    <div className="card">
+      <p className="eyebrow" style={{ marginTop: 0 }}>Agreements</p>
+      {items.map((i) => {
+        const rec = signed.find((s) => s.agreement === i.key)
+        const done = isDone(i.key)
+        return (
+          <Link key={i.key} to={i.to} className="row" style={{ textDecoration: 'none' }}>
+            <span>{i.label}{done && rec ? <span className="muted" style={{ display: 'block', fontSize: 12 }}>{new Date(rec.signed_at).toLocaleDateString()}</span> : null}</span>
+            <span className={`pill ${done ? 'ok' : 'pending'}`}>{done ? 'Done' : 'To do'}</span>
+          </Link>
+        )
+      })}
+    </div>
   )
 }

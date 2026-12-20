@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { Home } from './routes/Home'
 import { Join } from './routes/Join'
@@ -12,19 +13,33 @@ import { MyDancers } from './routes/MyDancers'
 import { Signups } from './routes/owner/Signups'
 import { OwnerTeams } from './routes/owner/Teams'
 import { useSession } from './lib/session'
+import { Welcome } from './routes/onboarding/Welcome'
+import { TeamAgreement } from './routes/onboarding/TeamAgreement'
+import { MissedClass } from './routes/MissedClass'
+import { OwnerPrivates } from './routes/owner/Privates'
 
 function TeamsRoute() {
   const { primaryRole } = useSession()
   return primaryRole === 'owner' ? <OwnerTeams /> : <MyDancers eyebrow="Company" title="Teams" />
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  return null
+}
+
 export function App() {
   return (
+    <>
+    <ScrollToTop />
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/join" element={<Join />} />
       <Route path="/join/details" element={<SignupDetails />} />
       <Route path="/pending" element={<Pending />} />
+      <Route path="/welcome" element={<Welcome />} />
+      <Route path="/agreement" element={<TeamAgreement />} />
       <Route path="/app" element={<AppShell />}>
         <Route index element={<Home />} />
         <Route path="signups" element={<Signups />} />
@@ -32,9 +47,12 @@ export function App() {
         <Route path="dancers" element={<MyDancers />} />
         <Route path="news" element={<News />} />
         <Route path="schedule" element={<Schedule />} />
+        <Route path="missed" element={<MissedClass />} />
+        <Route path="privates" element={<OwnerPrivates />} />
         <Route path="profile" element={<Profile />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }
