@@ -189,3 +189,12 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 .ev-sum { padding: 10px 0; border-top: 1px solid var(--line); }
 .ev-sum:first-of-type { border-top: 0; }
 .ev-date { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--oxblood); margin-bottom: 2px; }
+
+/* ---------- Continue with Google ---------- */
+.oauth { margin-bottom: 4px; }
+.btn.oauth-google {
+  background: #fff; color: #1f1f1f; border-color: #747775;
+  text-transform: none; letter-spacing: 0; font-size: 15px;
+}
+.or { display: flex; align-items: center; gap: 10px; margin: 16px 0 2px; color: var(--muted); font-size: 12px; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: #cdbfa6; }

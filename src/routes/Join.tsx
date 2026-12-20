@@ -3,8 +3,9 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Header } from '../components/Header'
 import { supabase, isConfigured } from '../lib/supabase'
 import { useSession } from '../lib/session'
+import { GoogleButton } from '../components/GoogleButton'
 
-/** Step 1: email + 6-digit code. Same flow for new members and returning ones. */
+/** Step 1: Continue with Google (once it's switched on), or email + 6-digit code. Same flow for new members and returning ones. */
 export function Join() {
   const [params] = useSearchParams()
   const signingIn = params.get('mode') === 'signin'
@@ -54,6 +55,7 @@ export function Join() {
           <div className="card"><b>Preview mode.</b> <span className="muted">Sign-in turns on once the Supabase project is connected.</span></div>
         )}
         <div className="card">
+          {!sent && <GoogleButton />}
           {!sent ? (
             <form onSubmit={sendCode}>
               <p className="muted" style={{ marginTop: 0 }}>We’ll email you a sign-in link or code. No password to remember.</p>
