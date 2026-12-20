@@ -10,13 +10,13 @@ export function MyDancers({ title = 'My dancers', eyebrow = 'Family' }: { title?
       <h1 className="title">{title}</h1>
       <LoadState loading={loading} error={error} empty={!!data && data.length === 0} emptyText="No dancers linked to this account yet." />
       {data?.map((d) => {
-        const teams = d.team_memberships.map((m) => m.teams).filter(Boolean) as { id: string; name: string }[]
+        const teams = d.team_memberships.filter((m) => m.teams).map((m) => ({ ...m.teams!, captain: m.is_captain }))
         return (
           <div className="card" key={d.id}>
             <h3>{d.full_name}</h3>
             {teams.length === 0
               ? <p className="muted" style={{ margin: 0 }}>Not placed on a team yet. Danny will place {d.full_name.split(' ')[0]} soon.</p>
-              : teams.map((t) => <span key={t.id} className="pill ok" style={{ marginRight: 6 }}>{t.name}</span>)}
+              : teams.map((t) => <span key={t.id} className="pill ok" style={{ marginRight: 6 }}>{t.name}{t.captain ? ' · ★ Captain' : ''}</span>)}
           </div>
         )
       })}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { approveMember, listSignups, rejectMember, type SignupRow } from '../../lib/api'
+import { approveMember, listSignups, rejectMember, setMemberRole, type SignupRow } from '../../lib/api'
 import { useLoad } from '../../lib/useLoad'
 import { LoadState } from '../../components/State'
 import { Avatar } from '../../components/Avatar'
@@ -63,6 +63,21 @@ export function Signups() {
               </ul>
             )}
             <p className="muted" style={{ fontSize: 12 }}>Signed up {new Date(row.created_at).toLocaleDateString()}</p>
+            {filter === 'approved' && !row.user_roles?.some((u) => u.role === 'owner') && (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <label htmlFor={`role-${row.id}`} style={{ margin: 0, whiteSpace: 'nowrap' }}>Role</label>
+                <select
+                  id={`role-${row.id}`}
+                  disabled={busy === row.id}
+                  value={row.user_roles?.find((u) => u.role !== 'owner')?.role ?? row.account_type}
+                  onChange={(e) => act(row, (id) => setMemberRole(id, e.target.value as 'dancer' | 'parent' | 'coach'))}
+                >
+                  <option value="dancer">Dancer</option>
+                  <option value="parent">Parent</option>
+                  <option value="coach">Coach</option>
+                </select>
+              </div>
+            )}
             {filter !== 'approved' && (
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="btn" disabled={busy === row.id} onClick={() => act(row, approveMember)}>Approve</button>

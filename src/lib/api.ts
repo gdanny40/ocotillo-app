@@ -55,6 +55,11 @@ export async function approveMember(profileId: string) {
   if (error) throw error
 }
 
+export async function setMemberRole(profileId: string, role: 'dancer' | 'parent' | 'coach') {
+  const { error } = await db().rpc('set_member_role', { p_profile: profileId, p_role: role })
+  if (error) throw error
+}
+
 export async function rejectMember(profileId: string) {
   const { error } = await db().rpc('reject_member', { p_profile: profileId })
   if (error) throw error
@@ -66,13 +71,13 @@ export interface TeamRow {
   id: string
   name: string
   style: string | null
-  team_memberships: { dancers: DancerLite | null }[]
+  team_memberships: { is_captain: boolean; dancers: DancerLite | null }[]
 }
 
 export async function listTeams() {
   const { data, error } = await db()
     .from('teams')
-    .select('id,name,style,team_memberships(dancers(id,full_name))')
+    .select('id,name,style,team_memberships(is_captain,dancers(id,full_name))')
     .order('name')
   if (error) throw error
   return (data ?? []) as unknown as TeamRow[]
@@ -94,6 +99,11 @@ export async function addToTeam(teamId: string, dancerId: string, ownerId: strin
   if (error) throw error
 }
 
+export async function setCaptain(teamId: string, dancerId: string, isCaptain: boolean) {
+  const { error } = await db().from('team_memberships').update({ is_captain: isCaptain }).eq('team_id', teamId).eq('dancer_id', dancerId)
+  if (error) throw error
+}
+
 export async function removeFromTeam(teamId: string, dancerId: string) {
   const { error } = await db().from('team_memberships').delete().eq('team_id', teamId).eq('dancer_id', dancerId)
   if (error) throw error
@@ -105,14 +115,14 @@ export interface MyDancer {
   full_name: string
   birthdate: string | null
   status: 'pending' | 'approved' | 'rejected'
-  team_memberships: { teams: { id: string; name: string } | null }[]
+  team_memberships: { is_captain: boolean; teams: { id: string; name: string } | null }[]
 }
 
 /** RLS returns only the dancers this login may see (self, own kids). */
 export async function listMyDancers() {
   const { data, error } = await db()
     .from('dancers')
-    .select('id,full_name,birthdate,status,team_memberships(teams(id,name))')
+    .select('id,full_name,birthdate,status,team_memberships(is_captain,teams(id,name))')
     .order('full_name')
   if (error) throw error
   return (data ?? []) as unknown as MyDancer[]

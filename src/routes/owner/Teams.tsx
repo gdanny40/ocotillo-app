@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { addToTeam, createTeam, listApprovedDancers, listTeams, removeFromTeam, type TeamRow } from '../../lib/api'
+import { addToTeam, createTeam, listApprovedDancers, listTeams, removeFromTeam, setCaptain, type TeamRow } from '../../lib/api'
 import { useLoad } from '../../lib/useLoad'
 import { useSession } from '../../lib/session'
 import { LoadState } from '../../components/State'
@@ -42,7 +42,7 @@ export function OwnerTeams() {
 
       <LoadState loading={teams.loading} error={teams.error} empty={!!teams.data && teams.data.length === 0} emptyText="No teams yet. Create your first one above." />
       {teams.data?.map((t) => {
-        const members = t.team_memberships.map((m) => m.dancers).filter(Boolean) as { id: string; full_name: string }[]
+        const members = t.team_memberships.filter((m) => m.dancers).map((m) => ({ ...m.dancers!, captain: m.is_captain }))
         const available = (dancers.data ?? []).filter((d) => !onTeam(t).has(d.id))
         return (
           <div className="card" key={t.id}>
@@ -51,8 +51,11 @@ export function OwnerTeams() {
             <p className="eyebrow" style={{ marginTop: 10 }}>{members.length} dancer{members.length === 1 ? '' : 's'}</p>
             {members.map((m) => (
               <div key={m.id} className="row">
-                <span>{m.full_name}</span>
-                <button className="link" onClick={() => run(() => removeFromTeam(t.id, m.id))} aria-label={`Remove ${m.full_name} from ${t.name}`}>Remove</button>
+                <span>{m.full_name} {m.captain && <span className="pill captain">★ Captain</span>}</span>
+                <span>
+                  <button className="link" onClick={() => run(() => setCaptain(t.id, m.id, !m.captain))} aria-label={`${m.captain ? 'Remove captain from' : 'Make captain:'} ${m.full_name}`}>{m.captain ? 'Unmark captain' : 'Make captain'}</button>
+                  <button className="link" onClick={() => run(() => removeFromTeam(t.id, m.id))} aria-label={`Remove ${m.full_name} from ${t.name}`}>Remove</button>
+                </span>
               </div>
             ))}
             {available.length > 0 && (
