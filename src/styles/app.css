@@ -122,3 +122,4 @@ input:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px;
 .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .link { background: none; border: 0; color: var(--oxblood); font: 600 12px var(--font-body); text-decoration: underline; cursor: pointer; padding: 6px; }
 select { flex: 1; }
+.pill.captain { background: #f3e6c4; color: #6b4e12; margin-left: 6px; }
