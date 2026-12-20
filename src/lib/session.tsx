@@ -31,7 +31,7 @@ function devPreview(): { profile: Profile; roles: Role[] } | null {
   return {
     profile: {
       id: 'preview', email: 'preview@example.com', full_name: 'Preview Member', phone: null,
-      account_type: role === 'parent' ? 'parent' : 'dancer', status: pending ? 'pending' : 'approved'
+      account_type: role === 'parent' ? 'parent' : 'dancer', status: pending ? 'pending' : 'approved', avatar_path: null
     },
     roles: pending ? [] : [role as Role]
   }
@@ -55,7 +55,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     setLoadError(null)
     const [{ data: p, error: pe }, { data: r, error: re }] = await Promise.all([
-      supabase.from('profiles').select('id,email,full_name,phone,account_type,status').eq('id', s.user.id).maybeSingle(),
+      supabase.from('profiles').select('id,email,full_name,phone,account_type,status,avatar_path').eq('id', s.user.id).maybeSingle(),
       supabase.from('user_roles').select('role').eq('user_id', s.user.id)
     ])
     if (pe || re) {

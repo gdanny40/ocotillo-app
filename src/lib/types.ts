@@ -9,6 +9,7 @@ export interface Profile {
   phone: string | null
   account_type: AccountType
   status: MemberStatus
+  avatar_path: string | null
 }
 
 export interface DancerInput {
