@@ -304,3 +304,44 @@ export function sessionsOnDay(list: WeeklySession[], d: Date) {
     && (!s.active_from || key >= s.active_from)
     && (!s.active_until || key <= s.active_until))
 }
+
+// ---------- Calendar apps ----------
+/** Studio time zone for one-off "add to Google" links (the subscribe feed reads it from studio_settings). */
+export const STUDIO_TZ = 'America/Denver'
+
+export async function myCalendarToken(reset = false) {
+  const { data, error } = await db().rpc(reset ? 'reset_calendar_token' : 'my_calendar_token')
+  if (error) throw error
+  return data as string
+}
+
+export function calendarFeedUrls(token: string) {
+  const https = `${location.origin}/api/calendar?t=${token}`
+  const webcal = https.replace(/^https?:/, 'webcal:')
+  return {
+    https,
+    webcal,
+    google: `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`
+  }
+}
+
+/** One-tap "add this event to Google Calendar" link. */
+export function googleEventUrl(e: Pick<CalEvent, 'title' | 'starts_on' | 'ends_on' | 'start_time' | 'location' | 'details' | 'link_url'>) {
+  if (!e.starts_on) return null
+  const d = (s: string) => s.replace(/-/g, '')
+  const next = (s: string) => { const x = parseDay(s); x.setDate(x.getDate() + 1); return dayKey(x) }
+  let dates: string
+  if (e.start_time && !e.ends_on) {
+    const [h, m] = e.start_time.split(':').map(Number)
+    const end = Math.min(h * 60 + m + 120, 23 * 60 + 59)
+    const t = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, '0')}${String(mins % 60).padStart(2, '0')}00`
+    dates = `${d(e.starts_on)}T${t(h * 60 + m)}/${d(e.starts_on)}T${t(end)}`
+  } else {
+    dates = `${d(e.starts_on)}/${d(next(e.ends_on ?? e.starts_on))}`
+  }
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates, ctz: STUDIO_TZ })
+  if (e.location) p.set('location', e.location)
+  const details = [e.details, e.link_url].filter(Boolean).join('\n\n')
+  if (details) p.set('details', details)
+  return `https://calendar.google.com/calendar/render?${p.toString()}`
+}

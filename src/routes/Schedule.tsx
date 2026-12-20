@@ -3,12 +3,13 @@ import { listApprovedDancers, listTeams, type DancerLite } from '../lib/api'
 import { Flyer } from './News'
 import {
   dayKey, deleteEvent, deleteWeekly, eventOnDay, fmtEventDates, fmtTime, fmtTimeRange, KIND_LABEL, listEvents, listWeekly,
-  listEventAudience, saveEvent, saveWeekly, sessionsOnDay, WEEKDAYS, type AudienceRow,
+  calendarFeedUrls, googleEventUrl, listEventAudience, myCalendarToken, saveEvent, saveWeekly, sessionsOnDay, WEEKDAYS, type AudienceRow,
   type CalEvent, type EventInput, type EventKind, type WeeklySession
 } from '../lib/news'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
 import { LoadState } from '../components/State'
+import { isConfigured } from '../lib/supabase'
 import { listAttendanceMarks, localDay, type AttendanceMark } from '../lib/points'
 
 // Check-ins shown on the calendar: key `${sessionId}|${YYYY-MM-DD}`.
@@ -177,6 +178,9 @@ function EventSummary({ e, owner, audience, onEdit, onDelete }: { e: CalEvent; o
       {e.location && <div className="muted">{e.location}</div>}
       {e.details && <p className="post-body" style={{ margin: '6px 0 0' }}>{e.details}</p>}
       {e.link_url && <a href={e.link_url} target="_blank" rel="noreferrer" className="link" style={{ paddingLeft: 0 }}>Event website</a>}
+      {e.starts_on && (
+        <a href={googleEventUrl(e)!} target="_blank" rel="noreferrer" className="link" style={{ paddingLeft: e.link_url ? 6 : 0 }}>Add to Google Calendar</a>
+      )}
       {e.flyer_path && <Flyer path={e.flyer_path} alt={e.title} />}
       {owner && (
         <div>
@@ -206,6 +210,50 @@ function EventsView({ events, owner, audience, onEdit, onDelete }: { events: Cal
       {owner && block('Past', past)}
       {upcoming.length + tba.length === 0 && <div className="card muted">No upcoming events yet.</div>}
     </>
+  )
+}
+
+// ---------- Subscribe in Google / Apple Calendar ----------
+function CalendarSync() {
+  const [urls, setUrls] = useState<ReturnType<typeof calendarFeedUrls> | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+
+  async function load(reset = false) {
+    setBusy(true); setMsg(null)
+    try { setUrls(calendarFeedUrls(await myCalendarToken(reset))); if (reset) setMsg('New link made. The old one no longer works, so add the new one to your calendar again.') }
+    catch (e) { setMsg(e instanceof Error ? e.message : 'Couldn’t get your calendar link.') }
+    finally { setBusy(false) }
+  }
+
+  async function copy() {
+    if (!urls) return
+    try { await navigator.clipboard.writeText(urls.https); setMsg('Link copied.') } catch { setMsg(urls.https) }
+  }
+
+  return (
+    <div className="card">
+      <h3>Add to your calendar</h3>
+      <p className="muted" style={{ margin: '0 0 10px' }}>Your classes and events show up in Google or Apple Calendar and update on their own when the schedule changes. Times are studio time (Mountain).</p>
+      {!urls ? (
+        <button className="btn" disabled={busy} onClick={() => void load()}>{busy ? 'One sec…' : 'Set it up'}</button>
+      ) : (
+        <>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <a className="btn" href={urls.google} target="_blank" rel="noreferrer">Google Calendar</a>
+            <a className="btn ghost" href={urls.webcal}>Apple / iPhone</a>
+          </div>
+          <p className="muted" style={{ fontSize: 12, margin: '10px 0 0' }}>
+            This link is private to you; don’t share it. Google can take a few hours to show changes.
+          </p>
+          <div>
+            <button className="link" style={{ paddingLeft: 0 }} onClick={() => void copy()}>Copy link (Outlook, other apps)</button>
+            <button className="link" disabled={busy} onClick={() => { if (window.confirm('Make a new link? The old one stops working.')) void load(true) }}>Reset link</button>
+          </div>
+        </>
+      )}
+      {msg && <p className="muted" role="status" style={{ fontSize: 13, margin: '8px 0 0', wordBreak: 'break-all' }}>{msg}</p>}
+    </div>
   )
 }
 
@@ -457,6 +505,7 @@ export function Schedule() {
           {!owner && ss.length === 0 && view === 'week' && (
             <p className="muted" style={{ fontSize: 13 }}>Class and practice times will appear here once Danny adds them.</p>
           )}
+          {view !== 'month' && isConfigured && <CalendarSync />}
         </MarksCtx.Provider>
       )}
     </>
