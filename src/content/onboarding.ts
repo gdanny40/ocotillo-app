@@ -35,35 +35,47 @@ export const WELCOME = {
 
 export interface AgreementPoint { title: string; text: string }
 
-/**
- * Each point gets its own checkbox. Draft for Danny to confirm (2026-12-20).
- * Still open: monthly amount, what happens if a card payment fails, leaving early.
- */
+/** Dues terms. Change these numbers here and the agreement text follows. */
+export const DUES = {
+  /** Monthly amount, e.g. '$120'. null = not announced yet (set before the January launch). */
+  monthlyAmount: null as string | null,
+  commitmentMonths: 4,
+  /** Days after the 1st before a late fee applies. Danny was deciding between 3 and 5. */
+  graceDays: 5,
+  lateFee: '$25'
+}
+
+export const PRIVATES = { single: '$75', package: '$350', packageCount: 5 }
+
+const amount = DUES.monthlyAmount ? `Team dues are ${DUES.monthlyAmount} a month` : 'Monthly team dues (amount to be announced before the January launch)'
+
+/** Each point gets its own checkbox. Confirmed with Danny 2026-12-20. */
 export const TEAM_AGREEMENT: { intro: string; points: AgreementPoint[] } = {
   intro: 'Ocotillo is a team, and teams run on commitment. Please read and agree to each point below.',
   points: [
     {
-      title: '4-month team commitment',
+      title: `${DUES.commitmentMonths}-month team commitment`,
       text:
-        'Joining a team is a 4-month commitment. Your dues cover all 4 months, so they’re owed for the full commitment even if you stop attending partway through.'
+        `Joining a team is a ${DUES.commitmentMonths}-month commitment. You can stop attending, but you still owe dues for all ${DUES.commitmentMonths} months (monthly dues × ${DUES.commitmentMonths}). After the first ${DUES.commitmentMonths} months, you can end your agreement by talking to Danny.`
     },
     {
       title: 'Monthly dues on the 1st',
       text:
-        'Team dues are due at the very beginning of each month, on the 1st. Once card payments are set up in the app, you’ll put a card on file and dues will draft automatically on the 1st for the 4 months. Until then, Danny will tell you how to pay.'
+        `${amount} are due at the beginning of each month, on the 1st. Once card payments are live in the app, you’ll keep a card on file and dues will draft automatically on the 1st. Until then, Danny will tell you how to pay.`
     },
     {
-      title: 'After the 4 months',
-      text: 'Automatic drafts stop when the 4 months end. To continue, renew or change anything, talk to Danny.'
+      title: 'Grace period and late fee',
+      text:
+        `If a payment doesn’t go through, you have a ${DUES.graceDays}-day grace period to fix it. After that, a ${DUES.lateFee} late fee is added.`
     },
     {
       title: 'Missing a class',
       text: 'If you’re going to miss a class, report it in the app under “I’ll miss a class”, before the class whenever possible.'
     },
     {
-      title: 'Make-up private',
+      title: 'Paid make-up private',
       text:
-        'Every missed class is made up with a private lesson with Danny or Mayra. After you report an absence, it stays as a pending item on your home screen until you request your private in the app and it’s approved.'
+        `Every missed class is made up with a paid private lesson with Danny or Mayra to cover the material you missed: ${PRIVATES.single} for one lesson, or ${PRIVATES.package} for a package of ${PRIVATES.packageCount}. If a teammate missed the same class, you can book the private together. After you report an absence, it stays as a pending item on your home screen until you request your private in the app and it’s approved.`
     },
     {
       title: 'Respect and inclusion',

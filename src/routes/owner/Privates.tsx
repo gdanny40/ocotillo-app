@@ -41,6 +41,7 @@ function Row({ item, onChange }: { item: MissedClass; onChange: () => void }) {
       <span className={`pill ${item.private_status === 'scheduled' ? 'ok' : 'pending'}`} style={{ float: 'right' }}>{LABEL[item.private_status]}</span>
       <h3 style={{ marginBottom: 2 }}>{item.dancers?.full_name ?? 'Dancer'}</h3>
       <p className="muted" style={{ margin: 0 }}>Missed {fmtDate(item.class_date)}{item.reason ? ` · ${item.reason}` : ''}</p>
+      {item.share_with && <p style={{ margin: '6px 0 0' }}><strong>Share with:</strong> {item.share_with}</p>}
       {item.availability && <p style={{ margin: '6px 0 0' }}><strong>Wants {INSTRUCTOR_LABEL[item.instructor ?? 'either']}:</strong> {item.availability}</p>}
       {item.private_at && <p style={{ margin: '6px 0 0' }}><strong>Private:</strong> {new Date(item.private_at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>}
       <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>

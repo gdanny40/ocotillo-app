@@ -60,10 +60,10 @@ export function Signups() {
             <p className="muted" style={{ margin: '0 0 6px' }}>{row.email}{row.phone ? ` · ${row.phone}` : ''}</p>
             {kids.length > 0 && (
               <ul style={{ margin: '6px 0 10px', paddingLeft: 18 }}>
-                {kids.map((k) => <li key={k.id}>{k.full_name}{age(k.birthdate) !== null ? `, ${age(k.birthdate)}` : ''}</li>)}
+                {kids.map((k) => <li key={k.id}>{k.full_name}{age(k.birthdate) !== null ? `, ${age(k.birthdate)} · birthday ${bday(k.birthdate!)}` : ''}</li>)}
               </ul>
             )}
-            <p className="muted" style={{ fontSize: 12 }}>Signed up {new Date(row.created_at).toLocaleDateString()}</p>
+            <p className="muted" style={{ fontSize: 12 }}>Signed up {new Date(row.created_at).toLocaleDateString()}{ownBirthday(row) ? ` · Birthday ${ownBirthday(row)}` : ''}</p>
             {!row.user_roles?.some((u) => u.role === 'owner') && filter !== 'rejected' && <AgreementPills row={row} />}
             {filter === 'approved' && !row.user_roles?.some((u) => u.role === 'owner') && (
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -102,4 +102,16 @@ function AgreementPills({ row }: { row: SignupRow }) {
       {!coach && <span className={`pill ${has('team') ? 'ok' : 'pending'}`}>{has('team') ? '✓' : '○'} Team agreement</span>}
     </p>
   )
+}
+
+function ownBirthday(row: SignupRow) {
+  const self = Array.isArray(row.self) ? row.self[0] : row.self
+  if (!self?.birthdate) return null
+  const [y, m, d] = self.birthdate.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+function bday(date: string) {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }

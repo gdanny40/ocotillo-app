@@ -35,7 +35,7 @@ export function MissedClass() {
     <>
       <p className="eyebrow">Attendance</p>
       <h1 className="title">I’ll miss a class</h1>
-      <p className="muted" style={{ lineHeight: 1.6 }}>Let us know, then request a make-up private with Danny or Mayra. It stays on your home screen until the private is booked.</p>
+      <p className="muted" style={{ lineHeight: 1.6 }}>Let us know, then request a paid make-up private with Danny or Mayra ($75, or $350 for 5). It stays on your home screen until the private is booked.</p>
 
       <form className="card" onSubmit={submit}>
         {many && (
