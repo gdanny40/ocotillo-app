@@ -1,9 +1,11 @@
 import { Navigate } from 'react-router-dom'
 import { Header } from '../components/Header'
+import { AccountError } from '../components/AccountError'
 import { useSession } from '../lib/session'
 
 export function Pending() {
-  const { profile, primaryRole, signOut, session } = useSession()
+  const { profile, primaryRole, signOut, session, loadError } = useSession()
+  if (loadError) return <AccountError message={loadError} />
   if (!session && profile?.id !== 'preview') return <Navigate to="/join" replace />
   if (profile?.status === 'approved' && primaryRole) return <Navigate to="/app" replace />
   const rejected = profile?.status === 'rejected'

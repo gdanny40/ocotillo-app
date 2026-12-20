@@ -10,6 +10,8 @@ interface SessionState {
   roles: Role[]
   /** The role whose tabs to show. Roles are read from the server, never chosen by the client. */
   primaryRole: Role | null
+  /** Set when the account couldn't be loaded. Never treat that as "no profile". */
+  loadError: string | null
   refresh: () => Promise<void>
   signOut: () => Promise<void>
 }
@@ -40,6 +42,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [roles, setRoles] = useState<Role[]>([])
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   async function load(s: Session | null) {
     setSession(s)
@@ -50,10 +53,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setLoading(false)
       return
     }
-    const [{ data: p }, { data: r }] = await Promise.all([
+    setLoadError(null)
+    const [{ data: p, error: pe }, { data: r, error: re }] = await Promise.all([
       supabase.from('profiles').select('id,email,full_name,phone,account_type,status').eq('id', s.user.id).maybeSingle(),
       supabase.from('user_roles').select('role').eq('user_id', s.user.id)
     ])
+    if (pe || re) {
+      setLoadError((pe ?? re)!.message)
+      setLoading(false)
+      return
+    }
     setProfile((p as Profile) ?? null)
     setRoles(((r ?? []) as { role: Role }[]).map((x) => x.role))
     setLoading(false)
@@ -69,7 +78,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const primaryRole = ROLE_ORDER.find((r) => roles.includes(r)) ?? null
 
   const value: SessionState = {
-    loading, session, profile, roles, primaryRole,
+    loading, session, profile, roles, primaryRole, loadError,
     refresh: () => load(session),
     signOut: async () => {
       sessionStorage.removeItem('preview')
