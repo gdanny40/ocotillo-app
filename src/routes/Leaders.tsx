@@ -191,7 +191,9 @@ export function Leaders() {
             <LevelBadge points={r.points} size="sm" />
             <span className="lb-name">
               {r.full_name}
-              {r.dance_role && <span className="muted" style={{ fontSize: 12 }}> · {ROLE_LABEL[r.dance_role]}</span>}
+              {r.dance_role === 'both'
+                ? <span className="pill captain" title="Leads and follows: shows in both rankings with one score">Both</span>
+                : r.dance_role && <span className="muted" style={{ fontSize: 12 }}> · {ROLE_LABEL[r.dance_role]}</span>}
               {staff && (
                 <span className="lb-sub">
                   {r.on_time} on time · {r.late} late · {r.absent} missed{r.excused ? ` · ${r.excused} excused` : ''}{r.bonus ? ` · ${signed(r.bonus)} bonus` : ''}{r.review ? ` · ${r.review} to confirm` : ''}
@@ -211,7 +213,8 @@ export function Leaders() {
           <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>The board shows the top 5. Your own score is always shown to you, and only Danny sees everyone’s.</p>
         )}
         {staff && filter !== 'all' && shown.length > 0 && (
-          <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>Ranked within {filter}s, so you can pick the top leads and follows in pairs.</p>
+          <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>Ranked within {filter}s, so you can pick the top leads and follows in pairs.
+            {shown.some((r) => r.dance_role === 'both') && ' Dancers marked Both show in both lists with the same score, but can only fill one spot per routine.'}</p>
         )}
       </div>
 
