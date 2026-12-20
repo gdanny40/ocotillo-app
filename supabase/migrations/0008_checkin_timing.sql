@@ -1,10 +1,10 @@
 -- Danny's check-in timing (2026-12-20): check-in opens 15 minutes before class,
--- and any scan after the start time is late (no grace). Both stay editable in the app (Leaders > Rules).
+-- and a scan more than 2 minutes after the start time is late. Both stay editable in the app (Leaders > Rules).
 -- Paste this whole file into the Supabase SQL Editor and press Run, after 0007.
 
 alter table public.studio_settings alter column opens_before_min set default 15;
-alter table public.studio_settings alter column late_after_min set default 0;
-update public.studio_settings set opens_before_min = 15, late_after_min = 0, updated_at = now() where id;
+alter table public.studio_settings alter column late_after_min set default 2;
+update public.studio_settings set opens_before_min = 15, late_after_min = 2, updated_at = now() where id;
 
 -- Same as 0007, except "late" is now exact to the second instead of rounded to whole minutes.
 create or replace function public.check_in(
