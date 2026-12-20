@@ -21,6 +21,7 @@ import { Welcome } from './routes/onboarding/Welcome'
 import { TeamAgreement } from './routes/onboarding/TeamAgreement'
 import { MissedClass } from './routes/MissedClass'
 import { OwnerPrivates } from './routes/owner/Privates'
+import { WelcomeSplash } from './components/WelcomeSplash'
 
 function TeamsRoute() {
   const { primaryRole } = useSession()
@@ -67,6 +68,8 @@ export function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    {/* Outside the routes so it stays up while a new member is sent on to /welcome. */}
+    <WelcomeSplash />
     </>
   )
 }
