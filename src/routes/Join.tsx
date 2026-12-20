@@ -25,7 +25,12 @@ export function Join() {
     // Same response whether or not the email exists, so the form can't be used to look up members.
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo: `${location.origin}/app` } })
     setBusy(false)
-    if (error) setError('We couldn’t send a code right now. Try again in a minute.')
+    if (error) {
+      const limited = error.status === 429 || /rate limit/i.test(error.message)
+      setError(limited
+        ? 'Too many sign-in emails were sent recently. Wait a few minutes and try again.'
+        : `We couldn’t send the email. (${error.message})`)
+    }
     else setSent(true)
   }
 
