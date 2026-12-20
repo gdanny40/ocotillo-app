@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { Header } from '../components/Header'
+import { AccountError } from '../components/AccountError'
 import { submitSignup } from '../lib/api'
 import { useSession } from '../lib/session'
 import type { AccountType, DancerInput } from '../lib/types'
 
 /** Step 2: who is signing up. Parents add their dancer(s); dancers sign up themselves. */
 export function SignupDetails() {
-  const { session, profile, refresh } = useSession()
+  const { session, profile, refresh, loadError, loading } = useSession()
   const nav = useNavigate()
   const [type, setType] = useState<AccountType | null>(null)
   const [fullName, setFullName] = useState('')
@@ -17,6 +18,8 @@ export function SignupDetails() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  if (loading) return null
+  if (loadError) return <AccountError message={loadError} />
   if (!session) return <Navigate to="/join" replace />
   if (profile) return <Navigate to="/app" replace />
 

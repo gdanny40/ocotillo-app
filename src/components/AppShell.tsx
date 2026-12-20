@@ -2,12 +2,14 @@ import { Navigate, Outlet } from 'react-router-dom'
 import { useSession } from '../lib/session'
 import { Header } from './Header'
 import { TabBar } from './TabBar'
+import { AccountError } from './AccountError'
 
 /** Gate for everything under /app. UI gating only: the database enforces access with RLS. */
 export function AppShell() {
-  const { loading, session, profile, primaryRole } = useSession()
+  const { loading, session, profile, primaryRole, loadError } = useSession()
   if (loading) return <div className="hero"><p>Loading…</p></div>
 
+  if (loadError) return <AccountError message={loadError} />
   const previewing = !session && profile?.id === 'preview'
   if (!session && !previewing) return <Navigate to="/join" replace />
   if (!profile) return <Navigate to="/join/details" replace />
