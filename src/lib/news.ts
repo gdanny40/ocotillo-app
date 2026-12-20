@@ -20,8 +20,18 @@ export interface CalEvent {
   location: string | null
   details: string | null
   link_url: string | null
-  team_id: string | null
+  team_id: string | null // legacy, always null now: audience lives in event_audience
+  flyer_path: string | null
   teams?: { name: string } | null
+}
+
+/** Who an event is for. Empty list = everyone. Owner-only to read. */
+export interface AudienceRow {
+  event_id: string
+  team_id: string | null
+  dancer_id: string | null
+  teams?: { name: string } | null
+  dancers?: { full_name: string } | null
 }
 
 export interface WeeklySession {
@@ -115,7 +125,7 @@ async function toFlyerJpeg(file: File): Promise<Blob> {
   return blob
 }
 
-async function uploadFlyer(file: File) {
+export async function uploadFlyer(file: File) {
   const blob = await toFlyerJpeg(file)
   const path = `${crypto.randomUUID()}.jpg`
   const { error } = await db().storage.from('flyers').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '3600' })
@@ -136,7 +146,7 @@ export async function flyerUrl(path: string): Promise<string | null> {
 }
 
 // ---------- Events ----------
-const EVENT_COLS = 'id,title,kind,status,starts_on,ends_on,start_time,location,details,link_url,team_id,teams(name)'
+const EVENT_COLS = 'id,title,kind,status,starts_on,ends_on,start_time,location,details,link_url,team_id,flyer_path,teams(name)'
 
 /** All events the user can see. Undated (TBA) events come last. */
 export async function listEvents() {
@@ -151,7 +161,23 @@ export async function listEvents() {
 
 export type EventInput = Omit<CalEvent, 'id' | 'teams'>
 
-export async function saveEvent(input: EventInput, id?: string) {
+export async function listEventAudience() {
+  const { data, error } = await db().from('event_audience').select('event_id,team_id,dancer_id,teams(name),dancers(full_name)')
+  if (error) throw error
+  return (data ?? []) as unknown as AudienceRow[]
+}
+
+/**
+ * Saves an event, its flyer and who it's for (empty lists = everyone).
+ * flyer: a new File to upload, null to remove the current one, undefined to keep it.
+ */
+export async function saveEvent(input: EventInput, id: string | undefined, opts: {
+  flyer?: File | null; teamIds: string[]; dancerIds: string[]
+}) {
+  let flyer_path = input.flyer_path
+  const oldFlyer = input.flyer_path
+  if (opts.flyer) flyer_path = await uploadFlyer(opts.flyer)
+  else if (opts.flyer === null) flyer_path = null
   const row = {
     ...input,
     title: input.title.trim(),
@@ -159,16 +185,42 @@ export async function saveEvent(input: EventInput, id?: string) {
     details: input.details?.trim() || null,
     link_url: input.link_url?.trim() || null,
     ends_on: input.starts_on && input.ends_on && input.ends_on !== input.starts_on ? input.ends_on : null,
+    team_id: null,
+    flyer_path,
     updated_at: new Date().toISOString()
   }
-  const q = id ? db().from('events').update(row).eq('id', id) : db().from('events').insert(row)
-  const { error } = await q
-  if (error) throw error
+  let eventId = id
+  if (id) {
+    const { error } = await db().from('events').update(row).eq('id', id)
+    if (error) throw error
+  } else {
+    const { data, error } = await db().from('events').insert(row).select('id').single()
+    if (error) throw error
+    eventId = data.id as string
+  }
+  if (oldFlyer && oldFlyer !== flyer_path) {
+    await db().storage.from('flyers').remove([oldFlyer])
+    flyerCache.delete(oldFlyer)
+  }
+  const { error: de } = await db().from('event_audience').delete().eq('event_id', eventId!)
+  if (de) throw de
+  const rows = [
+    ...opts.teamIds.map((t) => ({ event_id: eventId, team_id: t, dancer_id: null })),
+    ...opts.dancerIds.map((d) => ({ event_id: eventId, team_id: null, dancer_id: d }))
+  ]
+  if (rows.length) {
+    const { error } = await db().from('event_audience').insert(rows)
+    if (error) throw error
+  }
 }
 
-export async function deleteEvent(id: string) {
-  const { error } = await db().from('events').delete().eq('id', id)
+export async function deleteEvent(e: Pick<CalEvent, 'id' | 'flyer_path'>) {
+  const { error } = await db().from('events').delete().eq('id', e.id)
   if (error) throw error
+  if (e.flyer_path) {
+    await db().storage.from('flyers').remove([e.flyer_path])
+    flyerCache.delete(e.flyer_path)
+  }
 }
 
 // ---------- Weekly schedule ----------

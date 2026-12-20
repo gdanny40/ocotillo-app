@@ -1,8 +1,9 @@
 import { createContext, useContext, useMemo, useState, type FormEvent } from 'react'
-import { listTeams } from '../lib/api'
+import { listApprovedDancers, listTeams, type DancerLite } from '../lib/api'
+import { Flyer } from './News'
 import {
   dayKey, deleteEvent, deleteWeekly, eventOnDay, fmtEventDates, fmtTime, fmtTimeRange, KIND_LABEL, listEvents, listWeekly,
-  saveEvent, saveWeekly, sessionsOnDay, WEEKDAYS,
+  listEventAudience, saveEvent, saveWeekly, sessionsOnDay, WEEKDAYS, type AudienceRow,
   type CalEvent, type EventInput, type EventKind, type WeeklySession
 } from '../lib/news'
 import { useLoad } from '../lib/useLoad'
@@ -163,18 +164,20 @@ function MonthView({ sessions, events }: { sessions: WeeklySession[]; events: Ca
 }
 
 // ---------- Events list ----------
-function EventSummary({ e, owner, onEdit, onDelete }: { e: CalEvent; owner?: boolean; onEdit?: () => void; onDelete?: () => void }) {
+function EventSummary({ e, owner, audience, onEdit, onDelete }: { e: CalEvent; owner?: boolean; audience?: AudienceRow[]; onEdit?: () => void; onDelete?: () => void }) {
+  const who = (audience ?? []).map((a) => a.teams?.name ?? a.dancers?.full_name).filter(Boolean)
   return (
     <div className="ev-sum">
       <div className="ev-date">{fmtEventDates(e)}{e.start_time ? ` · ${fmtTime(e.start_time)}` : ''}</div>
       <div>
         <strong>{e.title}</strong>
         {e.status === 'considering' && <span className="pill pending" style={{ marginLeft: 6 }}>Considering</span>}
-        {e.teams?.name && <span className="pill ok" style={{ marginLeft: 6 }}>{e.teams.name}</span>}
       </div>
+      {owner && <div className="muted" style={{ fontSize: 12 }}>For: {who.length ? who.join(', ') : 'Everyone'}</div>}
       {e.location && <div className="muted">{e.location}</div>}
       {e.details && <p className="post-body" style={{ margin: '6px 0 0' }}>{e.details}</p>}
       {e.link_url && <a href={e.link_url} target="_blank" rel="noreferrer" className="link" style={{ paddingLeft: 0 }}>Event website</a>}
+      {e.flyer_path && <Flyer path={e.flyer_path} alt={e.title} />}
       {owner && (
         <div>
           <button className="link" style={{ paddingLeft: 0 }} onClick={onEdit}>Edit</button>
@@ -185,7 +188,7 @@ function EventSummary({ e, owner, onEdit, onDelete }: { e: CalEvent; owner?: boo
   )
 }
 
-function EventsView({ events, owner, onEdit, onDelete }: { events: CalEvent[]; owner: boolean; onEdit: (e: CalEvent) => void; onDelete: (e: CalEvent) => void }) {
+function EventsView({ events, owner, audience, onEdit, onDelete }: { events: CalEvent[]; owner: boolean; audience: AudienceRow[]; onEdit: (e: CalEvent) => void; onDelete: (e: CalEvent) => void }) {
   const tk = dayKey(today())
   const upcoming = events.filter((e) => e.starts_on && (e.ends_on ?? e.starts_on) >= tk)
   const tba = events.filter((e) => !e.starts_on)
@@ -193,7 +196,7 @@ function EventsView({ events, owner, onEdit, onDelete }: { events: CalEvent[]; o
   const block = (label: string, list: CalEvent[]) => list.length > 0 && (
     <div className="card">
       <p className="eyebrow" style={{ margin: '0 0 6px' }}>{label}</p>
-      {list.map((e) => <EventSummary key={e.id} e={e} owner={owner} onEdit={() => onEdit(e)} onDelete={() => onDelete(e)} />)}
+      {list.map((e) => <EventSummary key={e.id} e={e} owner={owner} audience={audience.filter((a) => a.event_id === e.id)} onEdit={() => onEdit(e)} onDelete={() => onDelete(e)} />)}
     </div>
   )
   return (
@@ -209,11 +212,18 @@ function EventsView({ events, owner, onEdit, onDelete }: { events: CalEvent[]; o
 // ---------- Owner forms ----------
 const blankEvent: EventInput = {
   title: '', kind: 'event', status: 'going', starts_on: null, ends_on: null, start_time: null,
-  location: null, details: null, link_url: null, team_id: null
+  location: null, details: null, link_url: null, team_id: null, flyer_path: null
 }
 
-function EventForm({ initial, id, teams, onDone }: { initial: EventInput; id?: string; teams: { id: string; name: string }[]; onDone: (saved: boolean) => void }) {
+function EventForm({ initial, id, teams, dancers, audience, onDone }: {
+  initial: EventInput; id?: string; teams: { id: string; name: string }[]; dancers: DancerLite[]; audience: AudienceRow[]; onDone: (saved: boolean) => void
+}) {
   const [f, setF] = useState<EventInput>(initial)
+  const [teamIds, setTeamIds] = useState<string[]>(audience.flatMap((a) => (a.team_id ? [a.team_id] : [])))
+  const [dancerIds, setDancerIds] = useState<string[]>(audience.flatMap((a) => (a.dancer_id ? [a.dancer_id] : [])))
+  const [everyone, setEveryone] = useState(audience.length === 0)
+  const [flyer, setFlyer] = useState<File | null | undefined>(undefined)
+  const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const set = <K extends keyof EventInput>(k: K, v: EventInput[K]) => setF({ ...f, [k]: v })
@@ -221,7 +231,11 @@ function EventForm({ initial, id, teams, onDone }: { initial: EventInput; id?: s
   async function submit(e: FormEvent) {
     e.preventDefault()
     setBusy(true); setErr(null)
-    try { await saveEvent(f, id); onDone(true) } catch (e) { setErr(e instanceof Error ? e.message : 'Couldn’t save.') }
+    if (!everyone && teamIds.length + dancerIds.length === 0) { setBusy(false); setErr('Pick at least one team or dancer, or choose Everyone.'); return }
+    try {
+      await saveEvent(f, id, { flyer, teamIds: everyone ? [] : teamIds, dancerIds: everyone ? [] : dancerIds })
+      onDone(true)
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Couldn’t save.') }
     finally { setBusy(false) }
   }
 
@@ -264,11 +278,33 @@ function EventForm({ initial, id, teams, onDone }: { initial: EventInput; id?: s
       <textarea id="ev-details" rows={3} maxLength={4000} value={f.details ?? ''} onChange={(e) => set('details', e.target.value)} />
       <label htmlFor="ev-link">Website link (optional)</label>
       <input id="ev-link" type="url" placeholder="https://" value={f.link_url ?? ''} onChange={(e) => set('link_url', e.target.value)} />
-      <label htmlFor="ev-team">Who sees it</label>
-      <select id="ev-team" value={f.team_id ?? ''} onChange={(e) => set('team_id', e.target.value || null)}>
-        <option value="">Everyone in Ocotillo</option>
-        {teams.map((t) => <option key={t.id} value={t.id}>Only {t.name}</option>)}
-      </select>
+      <label htmlFor="ev-flyer">Flyer image (optional)</label>
+      {f.flyer_path && flyer === undefined ? (
+        <div className="row" style={{ borderTop: 0 }}>
+          <span className="muted">Flyer attached</span>
+          <button type="button" className="link" onClick={() => setFlyer(null)}>Remove flyer</button>
+        </div>
+      ) : (
+        <input id="ev-flyer" type="file" accept="image/*" onChange={(e) => setFlyer(e.target.files?.[0] ?? (f.flyer_path ? null : undefined))} />
+      )}
+      <label>Who sees it</label>
+      <div className="seg" role="radiogroup" aria-label="Who sees it">
+        <button type="button" role="radio" aria-selected={everyone} aria-checked={everyone} onClick={() => setEveryone(true)}>Everyone</button>
+        <button type="button" role="radio" aria-selected={!everyone} aria-checked={!everyone} onClick={() => setEveryone(false)}>Pick teams / dancers</button>
+      </div>
+      {!everyone && (
+        <div className="pick-list">
+          {teams.length > 0 && <p className="eyebrow" style={{ margin: '8px 0 2px' }}>Teams</p>}
+          {teams.map((t) => (
+            <label key={t.id} className="check"><input type="checkbox" checked={teamIds.includes(t.id)} onChange={() => setTeamIds(toggle(teamIds, t.id))} /> {t.name}</label>
+          ))}
+          {dancers.length > 0 && <p className="eyebrow" style={{ margin: '12px 0 2px' }}>Dancers</p>}
+          {dancers.map((d) => (
+            <label key={d.id} className="check"><input type="checkbox" checked={dancerIds.includes(d.id)} onChange={() => setDancerIds(toggle(dancerIds, d.id))} /> {d.full_name}</label>
+          ))}
+          <p className="muted" style={{ fontSize: 12, margin: '8px 0 0' }}>Parents see what their dancer sees. You always see everything.</p>
+        </div>
+      )}
       {err && <p role="alert" style={{ color: 'var(--bloom)' }}>{err}</p>}
       <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
         <button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
@@ -349,6 +385,8 @@ export function Schedule() {
   const events = useLoad(listEvents)
   const weekly = useLoad(listWeekly)
   const teams = useLoad(async () => (owner ? listTeams() : []), [owner])
+  const dancers = useLoad(async () => (owner ? listApprovedDancers() : []), [owner])
+  const audience = useLoad(async () => (owner ? listEventAudience() : []), [owner])
   const staff = owner || primaryRole === 'coach'
   const marks = useLoad(async () => {
     const from = new Date(); from.setDate(from.getDate() - 70)
@@ -366,12 +404,12 @@ export function Schedule() {
 
   async function change(fn: () => Promise<void>) {
     setErr(null)
-    try { await fn(); await Promise.all([events.reload(), weekly.reload()]) } catch (e) { setErr(e instanceof Error ? e.message : 'That didn’t work.') }
+    try { await fn(); await Promise.all([events.reload(), weekly.reload(), audience.reload()]) } catch (e) { setErr(e instanceof Error ? e.message : 'That didn’t work.') }
   }
 
   function done(saved: boolean) {
     setEditing(null)
-    if (saved) void Promise.all([events.reload(), weekly.reload()])
+    if (saved) void Promise.all([events.reload(), weekly.reload(), audience.reload()])
   }
 
   const loading = events.loading || weekly.loading
@@ -398,7 +436,8 @@ export function Schedule() {
         </div>
       )}
       {editing?.kind === 'event' && (
-        <EventForm key={editing.ev?.id ?? 'new'} id={editing.ev?.id} teams={teamOpts} onDone={done}
+        <EventForm key={editing.ev?.id ?? 'new'} id={editing.ev?.id} teams={teamOpts} dancers={dancers.data ?? []}
+          audience={editing.ev ? (audience.data ?? []).filter((a) => a.event_id === editing.ev!.id) : []} onDone={done}
           initial={editing.ev ? (({ id: _id, teams: _t, ...rest }) => rest)(editing.ev) : blankEvent} />
       )}
       {editing?.kind === 'weekly' && <WeeklyForm teams={teamOpts} onDone={done} />}
@@ -410,9 +449,9 @@ export function Schedule() {
           {view === 'week' && <WeekView sessions={ss} events={ev} />}
           {view === 'month' && <MonthView sessions={ss} events={ev} />}
           {view === 'events' && (
-            <EventsView events={ev} owner={owner}
+            <EventsView events={ev} owner={owner} audience={audience.data ?? []}
               onEdit={(e) => { setEditing({ kind: 'event', ev: e }); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
-              onDelete={(e) => { if (window.confirm(`Delete “${e.title}”? This can’t be undone.`)) void change(() => deleteEvent(e.id)) }} />
+              onDelete={(e) => { if (window.confirm(`Delete “${e.title}”? This can’t be undone.`)) void change(() => deleteEvent(e)) }} />
           )}
           {owner && view === 'week' && <WeeklyManager sessions={ss} onChange={(fn) => void change(fn)} />}
           {!owner && ss.length === 0 && view === 'week' && (

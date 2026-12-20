@@ -273,3 +273,5 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 .slot { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 1; margin: 6px 0; }
 .slot select { grid-column: 1 / -1; }
 .slot input, .slot select { padding: 0 8px; font-size: 15px; }
+.pick-list { max-height: 280px; overflow-y: auto; padding: 4px 2px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; background: #fff; }
+.pick-list label.check { margin: 8px 0; }
