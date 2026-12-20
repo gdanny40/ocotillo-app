@@ -18,3 +18,11 @@
 - **Profile photos are for logins only**, so dancers under 18 (added by a parent, no login) never have a photo;
   they show a generic initials avatar. Photos visible to the member and owner. Showing teammates' photos
   comes with the team roster view.
+- **Onboarding = two records per login.** `welcome` (read welcome, mission, vision, values, inclusion) and
+  `team` (signed team agreement, typed name). Stored in `member_agreements` with a version; bumping the
+  version in `src/content/onboarding.ts` asks everyone to sign again. Danny signs nothing; coaches read the welcome only.
+  Available while pending too. Shown as a dashboard card, not a hard gate.
+- **Dues: 4-month team commitment, due on the 1st.** Card on file + auto-draft comes with Square; the agreement
+  is an acknowledgement only for now.
+- **Missed class -> make-up private.** Member reports the absence; it stays pending on Home until they request
+  a private (Danny, Mayra or either, with availability) and the owner approves it with a time.

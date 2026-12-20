@@ -1,7 +1,9 @@
 import { Navigate } from 'react-router-dom'
 import { Header } from '../components/Header'
 import { AccountError } from '../components/AccountError'
+import { Link } from 'react-router-dom'
 import { useSession } from '../lib/session'
+import { useOnboarding } from '../lib/onboarding'
 
 export function Pending() {
   const { profile, primaryRole, signOut, session, loadError } = useSession()
@@ -9,6 +11,11 @@ export function Pending() {
   if (!session && profile?.id !== 'preview') return <Navigate to="/join" replace />
   if (profile?.status === 'approved' && primaryRole) return <Navigate to="/app" replace />
   const rejected = profile?.status === 'rejected'
+  return <PendingBody rejected={rejected} signOut={signOut} />
+}
+
+function PendingBody({ rejected, signOut }: { rejected: boolean; signOut: () => Promise<void> }) {
+  const { remaining, loading } = useOnboarding()
   return (
     <>
       <Header showAvatar={false} />
@@ -23,6 +30,14 @@ export function Pending() {
               : 'Danny reviews every signup and places dancers on their teams. Once you’re approved, your teams and schedule show up here.'}
           </p>
         </div>
+        {!rejected && !loading && remaining.length > 0 && (
+          <Link to={remaining[0] === 'welcome' ? '/welcome' : '/agreement'} className="card notice" style={{ display: 'block', textDecoration: 'none' }}>
+            <h3>While you wait</h3>
+            <p className="muted" style={{ marginBottom: 0 }}>
+              {remaining[0] === 'welcome' ? 'Read our welcome, mission and values, then sign the team agreement.' : 'Sign the team agreement (dues and attendance).'}
+            </p>
+          </Link>
+        )}
         <button className="btn ghost block" onClick={signOut}>Sign out</button>
       </main>
     </>

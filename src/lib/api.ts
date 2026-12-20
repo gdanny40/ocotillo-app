@@ -33,6 +33,7 @@ export interface SignupRow {
   created_at: string
   user_roles: { role: 'owner' | 'coach' | 'dancer' | 'parent' }[]
   guardian_links: { dancers: { id: string; full_name: string; birthdate: string | null } | null }[]
+  member_agreements: { agreement: 'welcome' | 'team'; version: number }[]
 }
 
 function db() {
@@ -43,7 +44,7 @@ function db() {
 export async function listSignups(status: 'pending' | 'approved' | 'rejected') {
   const { data, error } = await db()
     .from('profiles')
-    .select('id,email,full_name,phone,account_type,status,avatar_path,created_at,user_roles!user_roles_user_id_fkey(role),guardian_links(dancers(id,full_name,birthdate))')
+    .select('id,email,full_name,phone,account_type,status,avatar_path,created_at,user_roles!user_roles_user_id_fkey(role),guardian_links(dancers(id,full_name,birthdate)),member_agreements(agreement,version)')
     .eq('status', status)
     .order('created_at', { ascending: status === 'pending' })
   if (error) throw error
@@ -126,4 +127,75 @@ export async function listMyDancers() {
     .order('full_name')
   if (error) throw error
   return (data ?? []) as unknown as MyDancer[]
+}
+
+// ---------- Onboarding agreements ----------
+export type AgreementKey = 'welcome' | 'team'
+export interface SignedAgreement { agreement: AgreementKey; version: number; signed_name: string | null; signed_at: string }
+
+export async function listMyAgreements(userId: string) {
+  const { data, error } = await db()
+    .from('member_agreements')
+    .select('agreement,version,signed_name,signed_at')
+    .eq('user_id', userId)
+    .order('signed_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as SignedAgreement[]
+}
+
+export async function signAgreement(userId: string, agreement: AgreementKey, version: number, signedName: string | null) {
+  const { error } = await db()
+    .from('member_agreements')
+    .insert({ user_id: userId, agreement, version, signed_name: signedName?.trim() || null })
+  // Already signed this version (double tap, second device): treat as success.
+  if (error && error.code !== '23505') throw error
+}
+
+// ---------- Missed classes / make-up privates ----------
+export type Instructor = 'danny' | 'mayra' | 'either'
+export const INSTRUCTOR_LABEL: Record<Instructor, string> = { danny: 'Danny', mayra: 'Mayra', either: 'Danny or Mayra' }
+export type PrivateStatus = 'needs_private' | 'requested' | 'scheduled' | 'done'
+export interface MissedClass {
+  id: string
+  dancer_id: string
+  class_date: string
+  reason: string | null
+  private_status: PrivateStatus
+  availability: string | null
+  instructor: Instructor | null
+  private_at: string | null
+  created_at: string
+  dancers: { full_name: string } | null
+}
+
+const MISSED_COLS = 'id,dancer_id,class_date,reason,private_status,availability,instructor,private_at,created_at,dancers(full_name)'
+
+/** RLS limits rows to the member's own dancers; the owner sees everyone's. */
+export async function listMissedClasses(opts: { open?: boolean } = {}) {
+  let q = db().from('missed_classes').select(MISSED_COLS).order('class_date', { ascending: false }).limit(50)
+  if (opts.open) q = q.neq('private_status', 'done')
+  const { data, error } = await q
+  if (error) throw error
+  return (data ?? []) as unknown as MissedClass[]
+}
+
+export async function reportMissedClass(dancerId: string, date: string, reason: string) {
+  const { data, error } = await db().rpc('report_missed_class', { p_dancer: dancerId, p_date: date, p_reason: reason })
+  if (error) throw error
+  return data as string
+}
+
+export async function requestMakeupPrivate(missedId: string, availability: string, instructor: Instructor) {
+  const { error } = await db().rpc('request_makeup_private', { p_missed: missedId, p_availability: availability, p_instructor: instructor })
+  if (error) throw error
+}
+
+export async function scheduleMakeupPrivate(missedId: string, at: Date) {
+  const { error } = await db().rpc('schedule_makeup_private', { p_missed: missedId, p_at: at.toISOString() })
+  if (error) throw error
+}
+
+export async function completeMakeupPrivate(missedId: string) {
+  const { error } = await db().rpc('complete_makeup_private', { p_missed: missedId })
+  if (error) throw error
 }
