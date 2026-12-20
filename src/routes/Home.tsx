@@ -8,6 +8,25 @@ import { MissedClassCard } from '../components/MissedClassCard'
 import { fmtEventDates, fmtTime, listAnnouncements, listEvents } from '../lib/news'
 import { AnnouncementCard } from './News'
 import { nextEvent } from './Schedule'
+import { leaderboard } from '../lib/points'
+import { LevelBadge } from '../components/LevelBadge'
+
+function MyPoints() {
+  const board = useLoad(() => leaderboard(null))
+  const mine = (board.data ?? []).filter((r) => r.is_mine)
+  if (mine.length === 0) return null
+  return (
+    <Link to="/app/leaders" className="card" style={{ display: 'block', textDecoration: 'none' }}>
+      <p className="eyebrow" style={{ margin: '0 0 6px' }}>Leaderboard</p>
+      {mine.map((r) => (
+        <div key={r.dancer_id} style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0' }}>
+          <LevelBadge points={r.points} />
+          <span style={{ flex: 1 }}>{mine.length > 1 ? `${r.full_name}: ` : ''}<strong>{r.points} pts</strong> · #{r.rank} of {r.total}</span>
+        </div>
+      ))}
+    </Link>
+  )
+}
 
 const linkCard = { display: 'block', textDecoration: 'none' } as const
 
@@ -38,6 +57,15 @@ function Highlights() {
   )
 }
 
+function StaffButtons() {
+  return (
+    <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
+      <Link to="/app/checkin-screen" className="btn" style={{ flex: 1 }}>Check-in screen</Link>
+      <Link to="/app/attendance" className="btn ghost" style={{ flex: 1 }}>Attendance</Link>
+    </div>
+  )
+}
+
 export function Home() {
   const { profile, primaryRole } = useSession()
   const first = profile?.full_name.split(' ')[0] ?? ''
@@ -55,6 +83,7 @@ function OwnerHome() {
   const waiting = open.data?.filter((m) => m.private_status === 'requested').length ?? 0
   return (
     <>
+      <StaffButtons />
       <Highlights />
       <Link to="/app/signups" className="card" style={linkCard}>
         <h3>Signups to review</h3>
@@ -101,6 +130,13 @@ function MemberHome() {
               : 'Last step: read and sign the team agreement (dues and attendance).'}
           </p>
         </Link>
+      )}
+
+      {primaryRole === 'coach' ? <StaffButtons /> : (
+        <>
+          <Link to="/app/checkin" className="btn block" style={{ margin: '12px 0 0' }}>Check in at the studio</Link>
+          <MyPoints />
+        </>
       )}
 
       {pendingPrivates.map((m) => <MissedClassCard key={m.id} item={m} showDancer={many} onChange={missed.reload} />)}

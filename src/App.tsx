@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { Home } from './routes/Home'
@@ -12,6 +12,10 @@ import { SignupDetails } from './routes/SignupDetails'
 import { MyDancers } from './routes/MyDancers'
 import { Signups } from './routes/owner/Signups'
 import { OwnerTeams } from './routes/owner/Teams'
+import { CheckIn } from './routes/CheckIn'
+import { Leaders } from './routes/Leaders'
+import { CheckinScreen } from './routes/owner/CheckinScreen'
+import { Attendance } from './routes/owner/Attendance'
 import { useSession } from './lib/session'
 import { Welcome } from './routes/onboarding/Welcome'
 import { TeamAgreement } from './routes/onboarding/TeamAgreement'
@@ -21,6 +25,12 @@ import { OwnerPrivates } from './routes/owner/Privates'
 function TeamsRoute() {
   const { primaryRole } = useSession()
   return primaryRole === 'owner' ? <OwnerTeams /> : <MyDancers eyebrow="Company" title="Teams" />
+}
+
+/** UI gate only; the database functions check the role again. */
+function StaffOnly({ children }: { children: ReactNode }) {
+  const { primaryRole } = useSession()
+  return primaryRole === 'owner' || primaryRole === 'coach' ? <>{children}</> : <Navigate to="/app/checkin" replace />
 }
 
 function ScrollToTop() {
@@ -50,6 +60,10 @@ export function App() {
         <Route path="missed" element={<MissedClass />} />
         <Route path="privates" element={<OwnerPrivates />} />
         <Route path="profile" element={<Profile />} />
+        <Route path="checkin" element={<CheckIn />} />
+        <Route path="leaders" element={<Leaders />} />
+        <Route path="checkin-screen" element={<StaffOnly><CheckinScreen /></StaffOnly>} />
+        <Route path="attendance" element={<StaffOnly><Attendance /></StaffOnly>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

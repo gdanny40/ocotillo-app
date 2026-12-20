@@ -3,6 +3,7 @@ import { Avatar } from '../components/Avatar'
 import { removeAvatar, uploadAvatar } from '../lib/photos'
 import { useSession } from '../lib/session'
 import { isConfigured } from '../lib/supabase'
+import { MyPointsCards } from './Leaders'
 import { Link } from 'react-router-dom'
 import { useOnboarding } from '../lib/onboarding'
 
@@ -53,6 +54,7 @@ export function Profile() {
         <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>Only you and Danny can see your photo for now.</p>
         {error && <p role="alert" style={{ color: 'var(--bloom)' }}>{error}</p>}
       </div>
+      {isConfigured && <MyPointsCards />}
       <Agreements />
       <button className="btn ghost block" onClick={signOut}>Sign out</button>
     </>
