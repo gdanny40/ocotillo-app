@@ -44,3 +44,5 @@
   a private (Danny, Mayra or either, with availability) and the owner approves it with a time.
 - **Make-up privates are paid:** $75 single, $350 for 5. Can be shared with a teammate who missed the same class.
 - **Birthdays:** adult dancers give theirs at signup (also enforces 18+ server-side); existing members are asked on the team agreement.
+- **Timing (Danny):** check-in opens 15 minutes before class; any scan after the start time is late (0 grace). Both
+  editable under Leaders > Rules. Recommended display: a tablet or laptop at the door, not Danny's phone.
