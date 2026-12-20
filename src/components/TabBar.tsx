@@ -11,21 +11,25 @@ export const TABS: Record<Role, Tab[]> = {
     { to: '/app', label: 'Home', icon: 'home' },
     { to: '/app/signups', label: 'Signups', icon: 'inbox' },
     { to: '/app/teams', label: 'Teams', icon: 'users' },
+    { to: '/app/news', label: 'News', icon: 'megaphone' },
     { to: '/app/schedule', label: 'Schedule', icon: 'calendar' }
   ],
   coach: [
     { to: '/app', label: 'Home', icon: 'home' },
     { to: '/app/teams', label: 'Teams', icon: 'users' },
-    { to: '/app/schedule', label: 'Practices', icon: 'calendar' }
+    { to: '/app/news', label: 'News', icon: 'megaphone' },
+    { to: '/app/schedule', label: 'Schedule', icon: 'calendar' }
   ],
   parent: [
     { to: '/app', label: 'Home', icon: 'home' },
     { to: '/app/dancers', label: 'My dancers', icon: 'heart' },
+    { to: '/app/news', label: 'News', icon: 'megaphone' },
     { to: '/app/schedule', label: 'Schedule', icon: 'calendar' },
     { to: '/app/teams', label: 'Teams', icon: 'users' }
   ],
   dancer: [
     { to: '/app', label: 'Home', icon: 'home' },
+    { to: '/app/news', label: 'News', icon: 'megaphone' },
     { to: '/app/schedule', label: 'Schedule', icon: 'calendar' },
     { to: '/app/teams', label: 'Teams', icon: 'users' }
   ]
