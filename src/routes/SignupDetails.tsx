@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { Header } from '../components/Header'
 import { AccountError } from '../components/AccountError'
@@ -17,6 +17,12 @@ export function SignupDetails() {
   const [birthdate, setBirthdate] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Google sign-ins come with a name; start with it so they only have to check it.
+  const googleName = (session?.user.user_metadata?.full_name ?? session?.user.user_metadata?.name) as string | undefined
+  useEffect(() => {
+    if (googleName) setFullName((n) => n || googleName)
+  }, [googleName])
 
   if (loading) return null
   if (loadError) return <AccountError message={loadError} />
