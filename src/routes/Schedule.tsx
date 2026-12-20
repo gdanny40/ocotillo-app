@@ -38,7 +38,7 @@ function SessionRow({ s, date }: { s: WeeklySession; date: Date }) {
   return (
     <div className="cal-item session">
       <span className="cal-time">{fmtTimeRange(s.start_time, s.end_time)}</span>
-      <span><strong>{s.title}</strong>{s.teams?.name ? ` · ${s.teams.name}` : ''}{s.location ? <span className="muted"> · {s.location}</span> : null}<MarkPill s={s} date={date} /></span>
+      <span><strong>{s.title}</strong>{s.teams?.name && s.teams.name !== s.title ? ` · ${s.teams.name}` : ''}{s.location ? <span className="muted"> · {s.location}</span> : null}<MarkPill s={s} date={date} /></span>
     </div>
   )
 }
@@ -77,17 +77,24 @@ function DayList({ date, sessions, events }: { date: Date; sessions: WeeklySessi
       {ev.map((e) => <EventRow key={e.id} e={e} />)}
       {s.map((x) => <SessionRow key={x.id} s={x} date={date} />)}
       {pv.map((p) => <PrivateRow key={p.id} p={p} />)}
-      {ev.length === 0 && s.length === 0 && pv.length === 0 && <p className="muted" style={{ margin: '4px 0' }}>Nothing scheduled.</p>}
     </>
   )
+}
+
+function hasItems(date: Date, sessions: WeeklySession[], events: CalEvent[], privates: CalPrivate[] = []) {
+  const key = dayKey(date)
+  return sessionsOnDay(sessions, date).length > 0 || events.some((e) => eventOnDay(e, key)) || privatesOnDay(privates, key).length > 0
 }
 
 // ---------- Week ----------
 function WeekView({ sessions, events }: { sessions: WeeklySession[]; events: CalEvent[] }) {
   const start = today()
+  const privList = useContext(PrivatesCtx).list
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((d, i) => ({ d, i })).filter(({ d }) => hasItems(d, sessions, events, privList))
+  if (days.length === 0) return <p className="muted" style={{ margin: '14px 2px' }}>No classes, events or privates in the next 7 days.</p>
   return (
     <>
-      {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((d, i) => (
+      {days.map(({ d, i }) => (
         <div className="card day" key={dayKey(d)}>
           <p className="eyebrow" style={{ margin: '0 0 6px' }}>
             {i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : WEEKDAYS[d.getDay()]} · {d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
@@ -160,10 +167,12 @@ function MonthView({ sessions, events }: { sessions: WeeklySession[]; events: Ca
         </div>
         <p className="muted cal-legend"><i className="dot ev" /> Event <i className="dot ss" style={{ marginLeft: 12 }} /> Class / practice{privList.length > 0 && <><i className="dot pv" style={{ marginLeft: 12 }} /> Private</>}</p>
       </div>
-      <div className="card day">
-        <p className="eyebrow" style={{ margin: '0 0 6px' }}>{picked.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-        <DayList date={picked} sessions={sessions} events={events} />
-      </div>
+      {hasItems(picked, sessions, events, privList) && (
+        <div className="card day">
+          <p className="eyebrow" style={{ margin: '0 0 6px' }}>{picked.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+          <DayList date={picked} sessions={sessions} events={events} />
+        </div>
+      )}
       {monthEvents.length > 0 && (
         <div className="card">
           <p className="eyebrow" style={{ margin: '0 0 6px' }}>Events this month</p>

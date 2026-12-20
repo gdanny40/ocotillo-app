@@ -191,6 +191,12 @@ export async function saveWeekly(input: WeeklyInput) {
   if (error) throw error
 }
 
+/** Move a time slot onto a team (or back to everyone). Keeps its check-in history. */
+export async function setWeeklyTeam(id: string, teamId: string | null) {
+  const { error } = await db().from('weekly_sessions').update({ team_id: teamId, updated_at: new Date().toISOString() }).eq('id', id)
+  if (error) throw error
+}
+
 export async function deleteWeekly(id: string) {
   const { error } = await db().from('weekly_sessions').delete().eq('id', id)
   if (error) throw error

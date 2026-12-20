@@ -270,3 +270,8 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 @media (prefers-reduced-motion: reduce) { .splash, .splash.leaving, .splash-bloom, .splash-copy { animation: none; } }
 .dot.pv { background: var(--oxblood); box-shadow: 0 0 0 1px var(--gold); }
 .cal-item.private { border-left-color: var(--oxblood); }
+
+/* Team weekly time slot: day + from + to on one row */
+.slot { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 1; margin: 6px 0; }
+.slot select { grid-column: 1 / -1; }
+.slot input, .slot select { padding: 0 8px; font-size: 15px; }
