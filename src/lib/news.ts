@@ -1,0 +1,248 @@
+import { supabase } from './supabase'
+
+function db() {
+  if (!supabase) throw new Error('Supabase is not configured yet.')
+  return supabase
+}
+
+// ---------- Types ----------
+export type EventKind = 'event' | 'social' | 'competition' | 'show' | 'workshop'
+export type EventStatus = 'going' | 'considering'
+
+export interface CalEvent {
+  id: string
+  title: string
+  kind: EventKind
+  status: EventStatus
+  starts_on: string | null // YYYY-MM-DD, null = date TBA
+  ends_on: string | null
+  start_time: string | null // HH:MM:SS
+  location: string | null
+  details: string | null
+  link_url: string | null
+  team_id: string | null
+  teams?: { name: string } | null
+}
+
+export interface WeeklySession {
+  id: string
+  title: string
+  weekday: number // 0 = Sunday
+  start_time: string
+  end_time: string | null
+  location: string | null
+  team_id: string | null
+  active_from: string | null
+  active_until: string | null
+  teams?: { name: string } | null
+}
+
+export interface Announcement {
+  id: string
+  title: string
+  body: string | null
+  flyer_path: string | null
+  event_id: string | null
+  team_id: string | null
+  pinned: boolean
+  created_at: string
+  events?: Pick<CalEvent, 'id' | 'title' | 'starts_on' | 'ends_on' | 'location'> | null
+  teams?: { name: string } | null
+}
+
+export const KIND_LABEL: Record<EventKind, string> = {
+  event: 'Event', social: 'Social', competition: 'Competition', show: 'Show', workshop: 'Workshop'
+}
+
+// ---------- Announcements ----------
+export async function listAnnouncements(limit = 50) {
+  const { data, error } = await db()
+    .from('announcements')
+    .select('id,title,body,flyer_path,event_id,team_id,pinned,created_at,events(id,title,starts_on,ends_on,location),teams(name)')
+    .order('pinned', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  if (error) throw error
+  return (data ?? []) as unknown as Announcement[]
+}
+
+export async function createAnnouncement(input: {
+  title: string; body: string | null; flyer: File | null; eventId: string | null; teamId: string | null; pinned: boolean
+}) {
+  const flyer_path = input.flyer ? await uploadFlyer(input.flyer) : null
+  const { error } = await db().from('announcements').insert({
+    title: input.title.trim(), body: input.body?.trim() || null, flyer_path,
+    event_id: input.eventId, team_id: input.teamId, pinned: input.pinned
+  })
+  if (error) {
+    if (flyer_path) await db().storage.from('flyers').remove([flyer_path])
+    throw error
+  }
+}
+
+export async function setPinned(id: string, pinned: boolean) {
+  const { error } = await db().from('announcements').update({ pinned, updated_at: new Date().toISOString() }).eq('id', id)
+  if (error) throw error
+}
+
+export async function deleteAnnouncement(a: Pick<Announcement, 'id' | 'flyer_path'>) {
+  const { error } = await db().from('announcements').delete().eq('id', a.id)
+  if (error) throw error
+  if (a.flyer_path) {
+    await db().storage.from('flyers').remove([a.flyer_path])
+    flyerCache.delete(a.flyer_path)
+  }
+}
+
+// ---------- Flyers ----------
+const MAX_EDGE = 1600
+
+/** Shrinks a flyer to at most 1600px on its long edge as JPEG. Re-encoding drops EXIF (incl. GPS). */
+async function toFlyerJpeg(file: File): Promise<Blob> {
+  if (!file.type.startsWith('image/')) throw new Error('Please choose an image (JPG, PNG or HEIC). For a PDF flyer, take a screenshot first.')
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const scale = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(bmp.width * scale)
+  canvas.height = Math.round(bmp.height * scale)
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#fff' // transparent PNGs would turn black in JPEG
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height)
+  bmp.close()
+  const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.85))
+  if (!blob) throw new Error('Couldn’t process that image. Try another one.')
+  return blob
+}
+
+async function uploadFlyer(file: File) {
+  const blob = await toFlyerJpeg(file)
+  const path = `${crypto.randomUUID()}.jpg`
+  const { error } = await db().storage.from('flyers').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '3600' })
+  if (error) throw error
+  return path
+}
+
+const flyerCache = new Map<string, { url: string; exp: number }>()
+
+export async function flyerUrl(path: string): Promise<string | null> {
+  if (!supabase) return null
+  const hit = flyerCache.get(path)
+  if (hit && hit.exp > Date.now()) return hit.url
+  const { data, error } = await supabase.storage.from('flyers').createSignedUrl(path, 3600)
+  if (error || !data) return null
+  flyerCache.set(path, { url: data.signedUrl, exp: Date.now() + 50 * 60 * 1000 })
+  return data.signedUrl
+}
+
+// ---------- Events ----------
+const EVENT_COLS = 'id,title,kind,status,starts_on,ends_on,start_time,location,details,link_url,team_id,teams(name)'
+
+/** All events the user can see. Undated (TBA) events come last. */
+export async function listEvents() {
+  const { data, error } = await db()
+    .from('events')
+    .select(EVENT_COLS)
+    .order('starts_on', { ascending: true, nullsFirst: false })
+    .order('start_time', { ascending: true, nullsFirst: true })
+  if (error) throw error
+  return (data ?? []) as unknown as CalEvent[]
+}
+
+export type EventInput = Omit<CalEvent, 'id' | 'teams'>
+
+export async function saveEvent(input: EventInput, id?: string) {
+  const row = {
+    ...input,
+    title: input.title.trim(),
+    location: input.location?.trim() || null,
+    details: input.details?.trim() || null,
+    link_url: input.link_url?.trim() || null,
+    ends_on: input.starts_on && input.ends_on && input.ends_on !== input.starts_on ? input.ends_on : null,
+    updated_at: new Date().toISOString()
+  }
+  const q = id ? db().from('events').update(row).eq('id', id) : db().from('events').insert(row)
+  const { error } = await q
+  if (error) throw error
+}
+
+export async function deleteEvent(id: string) {
+  const { error } = await db().from('events').delete().eq('id', id)
+  if (error) throw error
+}
+
+// ---------- Weekly schedule ----------
+export async function listWeekly() {
+  const { data, error } = await db()
+    .from('weekly_sessions')
+    .select('id,title,weekday,start_time,end_time,location,team_id,active_from,active_until,teams(name)')
+    .order('weekday')
+    .order('start_time')
+  if (error) throw error
+  return (data ?? []) as unknown as WeeklySession[]
+}
+
+export type WeeklyInput = Omit<WeeklySession, 'id' | 'teams'>
+
+export async function saveWeekly(input: WeeklyInput) {
+  const { error } = await db().from('weekly_sessions').insert({
+    ...input, title: input.title.trim(), location: input.location?.trim() || null
+  })
+  if (error) throw error
+}
+
+export async function deleteWeekly(id: string) {
+  const { error } = await db().from('weekly_sessions').delete().eq('id', id)
+  if (error) throw error
+}
+
+// ---------- Date helpers (all local, no time zones: dates are calendar dates) ----------
+export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+export function parseDay(s: string) {
+  const [y, m, d] = s.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+export function dayKey(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export function fmtTime(t: string | null) {
+  if (!t) return ''
+  const [h, m] = t.split(':').map(Number)
+  const ap = h >= 12 ? 'PM' : 'AM'
+  const hh = h % 12 || 12
+  return m ? `${hh}:${String(m).padStart(2, '0')} ${ap}` : `${hh} ${ap}`
+}
+
+export function fmtTimeRange(a: string, b: string | null) {
+  return b ? `${fmtTime(a)} – ${fmtTime(b)}` : fmtTime(a)
+}
+
+export function fmtEventDates(e: Pick<CalEvent, 'starts_on' | 'ends_on'>) {
+  if (!e.starts_on) return 'Date TBA'
+  const s = parseDay(e.starts_on)
+  const opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }
+  if (!e.ends_on) return s.toLocaleDateString(undefined, { ...opts, year: s.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined })
+  const en = parseDay(e.ends_on)
+  const sameMonth = s.getMonth() === en.getMonth() && s.getFullYear() === en.getFullYear()
+  const year = en.getFullYear() !== new Date().getFullYear() ? `, ${en.getFullYear()}` : ''
+  const left = s.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const right = sameMonth ? String(en.getDate()) : en.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return `${left}–${right}${year}`
+}
+
+/** Does this event cover the given calendar day? */
+export function eventOnDay(e: CalEvent, key: string) {
+  if (!e.starts_on) return false
+  return key >= e.starts_on && key <= (e.ends_on ?? e.starts_on)
+}
+
+/** Weekly sessions that happen on this date (weekday match, inside its season window). */
+export function sessionsOnDay(list: WeeklySession[], d: Date) {
+  const key = dayKey(d)
+  return list.filter((s) => s.weekday === d.getDay()
+    && (!s.active_from || key >= s.active_from)
+    && (!s.active_until || key <= s.active_until))
+}

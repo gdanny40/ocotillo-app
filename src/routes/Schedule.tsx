@@ -1,0 +1,398 @@
+import { useMemo, useState, type FormEvent } from 'react'
+import { listTeams } from '../lib/api'
+import {
+  dayKey, deleteEvent, deleteWeekly, eventOnDay, fmtEventDates, fmtTime, fmtTimeRange, KIND_LABEL, listEvents, listWeekly,
+  saveEvent, saveWeekly, sessionsOnDay, WEEKDAYS,
+  type CalEvent, type EventInput, type EventKind, type WeeklySession
+} from '../lib/news'
+import { useLoad } from '../lib/useLoad'
+import { useSession } from '../lib/session'
+import { LoadState } from '../components/State'
+
+type View = 'week' | 'month' | 'events'
+
+function addDays(d: Date, n: number) { const x = new Date(d); x.setDate(x.getDate() + n); return x }
+function today() { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()) }
+
+// ---------- Shared item rows ----------
+function SessionRow({ s }: { s: WeeklySession }) {
+  return (
+    <div className="cal-item session">
+      <span className="cal-time">{fmtTimeRange(s.start_time, s.end_time)}</span>
+      <span><strong>{s.title}</strong>{s.teams?.name ? ` · ${s.teams.name}` : ''}{s.location ? <span className="muted"> · {s.location}</span> : null}</span>
+    </div>
+  )
+}
+
+function EventRow({ e }: { e: CalEvent }) {
+  return (
+    <div className="cal-item event">
+      <span className="cal-time">{e.start_time ? fmtTime(e.start_time) : KIND_LABEL[e.kind]}</span>
+      <span>
+        <strong>{e.title}</strong>
+        {e.status === 'considering' && <span className="pill pending" style={{ marginLeft: 6 }}>Considering</span>}
+        {e.location ? <span className="muted"> · {e.location}</span> : null}
+      </span>
+    </div>
+  )
+}
+
+function DayList({ date, sessions, events }: { date: Date; sessions: WeeklySession[]; events: CalEvent[] }) {
+  const key = dayKey(date)
+  const s = sessionsOnDay(sessions, date)
+  const ev = events.filter((e) => eventOnDay(e, key))
+  return (
+    <>
+      {ev.map((e) => <EventRow key={e.id} e={e} />)}
+      {s.map((x) => <SessionRow key={x.id} s={x} />)}
+      {ev.length === 0 && s.length === 0 && <p className="muted" style={{ margin: '4px 0' }}>Nothing scheduled.</p>}
+    </>
+  )
+}
+
+// ---------- Week ----------
+function WeekView({ sessions, events }: { sessions: WeeklySession[]; events: CalEvent[] }) {
+  const start = today()
+  return (
+    <>
+      {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((d, i) => (
+        <div className="card day" key={dayKey(d)}>
+          <p className="eyebrow" style={{ margin: '0 0 6px' }}>
+            {i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : WEEKDAYS[d.getDay()]} · {d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+          </p>
+          <DayList date={d} sessions={sessions} events={events} />
+        </div>
+      ))}
+    </>
+  )
+}
+
+// ---------- Month ----------
+function MonthView({ sessions, events }: { sessions: WeeklySession[]; events: CalEvent[] }) {
+  const t = today()
+  const [month, setMonth] = useState(new Date(t.getFullYear(), t.getMonth(), 1))
+  const [picked, setPicked] = useState<Date>(t)
+  const first = month.getDay()
+  const daysIn = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
+  const cells: (Date | null)[] = [
+    ...Array.from({ length: first }, () => null),
+    ...Array.from({ length: daysIn }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1))
+  ]
+  while (cells.length % 7) cells.push(null)
+
+  function go(n: number) {
+    const m = new Date(month.getFullYear(), month.getMonth() + n, 1)
+    setMonth(m)
+    setPicked(m.getMonth() === t.getMonth() && m.getFullYear() === t.getFullYear() ? t : m)
+  }
+
+  const monthEvents = events.filter((e) => {
+    if (!e.starts_on) return false
+    const lo = dayKey(month), hi = dayKey(new Date(month.getFullYear(), month.getMonth(), daysIn))
+    return e.starts_on <= hi && (e.ends_on ?? e.starts_on) >= lo
+  })
+
+  return (
+    <>
+      <div className="card">
+        <div className="cal-head">
+          <button className="link" onClick={() => go(-1)} aria-label="Previous month">‹ Prev</button>
+          <h3 style={{ margin: 0 }}>{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h3>
+          <button className="link" onClick={() => go(1)} aria-label="Next month">Next ›</button>
+        </div>
+        <div className="cal-grid" role="grid" aria-label="Month calendar">
+          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((w, i) => <div key={i} className="cal-dow" aria-hidden="true">{w}</div>)}
+          {cells.map((d, i) => {
+            if (!d) return <div key={i} />
+            const key = dayKey(d)
+            const hasEvent = monthEvents.some((e) => eventOnDay(e, key))
+            const hasSession = sessionsOnDay(sessions, d).length > 0
+            const isToday = key === dayKey(t)
+            const isPicked = key === dayKey(picked)
+            return (
+              <button key={i} role="gridcell" aria-selected={isPicked}
+                className={`cal-day${isToday ? ' today' : ''}${isPicked ? ' picked' : ''}${hasEvent ? ' has-event' : ''}`}
+                onClick={() => setPicked(d)}
+                aria-label={`${d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvent ? ', has an event' : ''}${hasSession ? ', has class or practice' : ''}`}>
+                <span>{d.getDate()}</span>
+                <span className="dots" aria-hidden="true">
+                  {hasEvent && <i className="dot ev" />}
+                  {hasSession && <i className="dot ss" />}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+        <p className="muted cal-legend"><i className="dot ev" /> Event <i className="dot ss" style={{ marginLeft: 12 }} /> Class / practice</p>
+      </div>
+      <div className="card day">
+        <p className="eyebrow" style={{ margin: '0 0 6px' }}>{picked.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+        <DayList date={picked} sessions={sessions} events={events} />
+      </div>
+      {monthEvents.length > 0 && (
+        <div className="card">
+          <p className="eyebrow" style={{ margin: '0 0 6px' }}>Events this month</p>
+          {monthEvents.map((e) => <EventSummary key={e.id} e={e} />)}
+        </div>
+      )}
+    </>
+  )
+}
+
+// ---------- Events list ----------
+function EventSummary({ e, owner, onEdit, onDelete }: { e: CalEvent; owner?: boolean; onEdit?: () => void; onDelete?: () => void }) {
+  return (
+    <div className="ev-sum">
+      <div className="ev-date">{fmtEventDates(e)}{e.start_time ? ` · ${fmtTime(e.start_time)}` : ''}</div>
+      <div>
+        <strong>{e.title}</strong>
+        {e.status === 'considering' && <span className="pill pending" style={{ marginLeft: 6 }}>Considering</span>}
+        {e.teams?.name && <span className="pill ok" style={{ marginLeft: 6 }}>{e.teams.name}</span>}
+      </div>
+      {e.location && <div className="muted">{e.location}</div>}
+      {e.details && <p className="post-body" style={{ margin: '6px 0 0' }}>{e.details}</p>}
+      {e.link_url && <a href={e.link_url} target="_blank" rel="noreferrer" className="link" style={{ paddingLeft: 0 }}>Event website</a>}
+      {owner && (
+        <div>
+          <button className="link" style={{ paddingLeft: 0 }} onClick={onEdit}>Edit</button>
+          <button className="link" onClick={onDelete}>Delete</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function EventsView({ events, owner, onEdit, onDelete }: { events: CalEvent[]; owner: boolean; onEdit: (e: CalEvent) => void; onDelete: (e: CalEvent) => void }) {
+  const tk = dayKey(today())
+  const upcoming = events.filter((e) => e.starts_on && (e.ends_on ?? e.starts_on) >= tk)
+  const tba = events.filter((e) => !e.starts_on)
+  const past = events.filter((e) => e.starts_on && (e.ends_on ?? e.starts_on) < tk).reverse()
+  const block = (label: string, list: CalEvent[]) => list.length > 0 && (
+    <div className="card">
+      <p className="eyebrow" style={{ margin: '0 0 6px' }}>{label}</p>
+      {list.map((e) => <EventSummary key={e.id} e={e} owner={owner} onEdit={() => onEdit(e)} onDelete={() => onDelete(e)} />)}
+    </div>
+  )
+  return (
+    <>
+      {block('Coming up', upcoming)}
+      {block('Dates to be announced', tba)}
+      {owner && block('Past', past)}
+      {upcoming.length + tba.length === 0 && <div className="card muted">No upcoming events yet.</div>}
+    </>
+  )
+}
+
+// ---------- Owner forms ----------
+const blankEvent: EventInput = {
+  title: '', kind: 'event', status: 'going', starts_on: null, ends_on: null, start_time: null,
+  location: null, details: null, link_url: null, team_id: null
+}
+
+function EventForm({ initial, id, teams, onDone }: { initial: EventInput; id?: string; teams: { id: string; name: string }[]; onDone: (saved: boolean) => void }) {
+  const [f, setF] = useState<EventInput>(initial)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const set = <K extends keyof EventInput>(k: K, v: EventInput[K]) => setF({ ...f, [k]: v })
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true); setErr(null)
+    try { await saveEvent(f, id); onDone(true) } catch (e) { setErr(e instanceof Error ? e.message : 'Couldn’t save.') }
+    finally { setBusy(false) }
+  }
+
+  return (
+    <form className="card" onSubmit={submit}>
+      <h3>{id ? 'Edit event' : 'New event'}</h3>
+      <label htmlFor="ev-title">Name</label>
+      <input id="ev-title" required maxLength={140} placeholder="Las Vegas Salsa Congress" value={f.title} onChange={(e) => set('title', e.target.value)} />
+      <div className="two">
+        <div>
+          <label htmlFor="ev-kind">Type</label>
+          <select id="ev-kind" value={f.kind} onChange={(e) => set('kind', e.target.value as EventKind)}>
+            {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="ev-status">Are we going?</label>
+          <select id="ev-status" value={f.status} onChange={(e) => set('status', e.target.value as EventInput['status'])}>
+            <option value="going">Yes, going</option>
+            <option value="considering">Considering</option>
+          </select>
+        </div>
+      </div>
+      <div className="two">
+        <div>
+          <label htmlFor="ev-start">Start date</label>
+          <input id="ev-start" type="date" value={f.starts_on ?? ''} onChange={(e) => set('starts_on', e.target.value || null)} />
+        </div>
+        <div>
+          <label htmlFor="ev-end">End date (multi-day)</label>
+          <input id="ev-end" type="date" min={f.starts_on ?? undefined} disabled={!f.starts_on} value={f.ends_on ?? ''} onChange={(e) => set('ends_on', e.target.value || null)} />
+        </div>
+      </div>
+      <p className="muted" style={{ fontSize: 12, margin: '6px 0 0' }}>Leave the date blank if it’s not set yet. It shows as “Date TBA”.</p>
+      <label htmlFor="ev-time">Start time (optional)</label>
+      <input id="ev-time" type="time" value={f.start_time?.slice(0, 5) ?? ''} onChange={(e) => set('start_time', e.target.value || null)} />
+      <label htmlFor="ev-loc">Where (optional)</label>
+      <input id="ev-loc" maxLength={200} placeholder="Albuquerque, NM" value={f.location ?? ''} onChange={(e) => set('location', e.target.value)} />
+      <label htmlFor="ev-details">Details (optional)</label>
+      <textarea id="ev-details" rows={3} maxLength={4000} value={f.details ?? ''} onChange={(e) => set('details', e.target.value)} />
+      <label htmlFor="ev-link">Website link (optional)</label>
+      <input id="ev-link" type="url" placeholder="https://" value={f.link_url ?? ''} onChange={(e) => set('link_url', e.target.value)} />
+      <label htmlFor="ev-team">Who sees it</label>
+      <select id="ev-team" value={f.team_id ?? ''} onChange={(e) => set('team_id', e.target.value || null)}>
+        <option value="">Everyone in Ocotillo</option>
+        {teams.map((t) => <option key={t.id} value={t.id}>Only {t.name}</option>)}
+      </select>
+      {err && <p role="alert" style={{ color: 'var(--bloom)' }}>{err}</p>}
+      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+        <button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+        <button type="button" className="btn ghost" disabled={busy} onClick={() => onDone(false)}>Cancel</button>
+      </div>
+    </form>
+  )
+}
+
+function WeeklyForm({ teams, onDone }: { teams: { id: string; name: string }[]; onDone: (saved: boolean) => void }) {
+  const [title, setTitle] = useState('')
+  const [weekday, setWeekday] = useState(1)
+  const [start, setStart] = useState('19:00')
+  const [end, setEnd] = useState('20:30')
+  const [location, setLocation] = useState('')
+  const [teamId, setTeamId] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true); setErr(null)
+    try {
+      await saveWeekly({ title, weekday, start_time: start, end_time: end || null, location: location || null, team_id: teamId || null, active_from: null, active_until: null })
+      onDone(true)
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Couldn’t save.') }
+    finally { setBusy(false) }
+  }
+
+  return (
+    <form className="card" onSubmit={submit}>
+      <h3>Add to weekly schedule</h3>
+      <label htmlFor="wk-title">What</label>
+      <input id="wk-title" required maxLength={140} placeholder="Team practice" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <label htmlFor="wk-day">Every</label>
+      <select id="wk-day" value={weekday} onChange={(e) => setWeekday(Number(e.target.value))}>
+        {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+      </select>
+      <div className="two">
+        <div><label htmlFor="wk-start">From</label><input id="wk-start" type="time" required value={start} onChange={(e) => setStart(e.target.value)} /></div>
+        <div><label htmlFor="wk-end">To</label><input id="wk-end" type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></div>
+      </div>
+      <label htmlFor="wk-loc">Where (optional)</label>
+      <input id="wk-loc" maxLength={200} placeholder="Studio" value={location} onChange={(e) => setLocation(e.target.value)} />
+      <label htmlFor="wk-team">For</label>
+      <select id="wk-team" value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+        <option value="">Everyone</option>
+        {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+      </select>
+      {err && <p role="alert" style={{ color: 'var(--bloom)' }}>{err}</p>}
+      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+        <button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Add'}</button>
+        <button type="button" className="btn ghost" disabled={busy} onClick={() => onDone(false)}>Cancel</button>
+      </div>
+    </form>
+  )
+}
+
+function WeeklyManager({ sessions, onChange }: { sessions: WeeklySession[]; onChange: (fn: () => Promise<void>) => void }) {
+  if (sessions.length === 0) return null
+  return (
+    <div className="card">
+      <p className="eyebrow" style={{ margin: '0 0 6px' }}>Weekly schedule</p>
+      {sessions.map((s) => (
+        <div key={s.id} className="row">
+          <span><strong>{WEEKDAYS[s.weekday].slice(0, 3)}</strong> {fmtTimeRange(s.start_time, s.end_time)} · {s.title}{s.teams?.name ? ` (${s.teams.name})` : ''}</span>
+          <button className="link" onClick={() => { if (window.confirm(`Remove “${s.title}” from the weekly schedule?`)) onChange(() => deleteWeekly(s.id)) }}>Remove</button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ---------- Page ----------
+export function Schedule() {
+  const { primaryRole } = useSession()
+  const owner = primaryRole === 'owner'
+  const events = useLoad(listEvents)
+  const weekly = useLoad(listWeekly)
+  const teams = useLoad(async () => (owner ? listTeams() : []), [owner])
+  const [view, setView] = useState<View>('week')
+  const [editing, setEditing] = useState<null | { kind: 'event'; ev?: CalEvent } | { kind: 'weekly' }>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const teamOpts = useMemo(() => (teams.data ?? []).map((t) => ({ id: t.id, name: t.name })), [teams.data])
+
+  async function change(fn: () => Promise<void>) {
+    setErr(null)
+    try { await fn(); await Promise.all([events.reload(), weekly.reload()]) } catch (e) { setErr(e instanceof Error ? e.message : 'That didn’t work.') }
+  }
+
+  function done(saved: boolean) {
+    setEditing(null)
+    if (saved) void Promise.all([events.reload(), weekly.reload()])
+  }
+
+  const loading = events.loading || weekly.loading
+  const error = events.error ?? weekly.error
+  const ev = events.data ?? []
+  const ss = weekly.data ?? []
+
+  return (
+    <>
+      <p className="eyebrow">Calendar</p>
+      <h1 className="title">Schedule</h1>
+      <div className="seg" role="tablist" aria-label="Schedule view">
+        {(['week', 'month', 'events'] as View[]).map((v) => (
+          <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}>
+            {v === 'week' ? 'This week' : v === 'month' ? 'Month' : 'Events'}
+          </button>
+        ))}
+      </div>
+
+      {owner && !editing && (
+        <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
+          <button className="btn" style={{ flex: 1 }} onClick={() => setEditing({ kind: 'event' })}>Add event</button>
+          <button className="btn ghost" style={{ flex: 1 }} onClick={() => setEditing({ kind: 'weekly' })}>Add weekly class</button>
+        </div>
+      )}
+      {editing?.kind === 'event' && (
+        <EventForm key={editing.ev?.id ?? 'new'} id={editing.ev?.id} teams={teamOpts} onDone={done}
+          initial={editing.ev ? (({ id: _id, teams: _t, ...rest }) => rest)(editing.ev) : blankEvent} />
+      )}
+      {editing?.kind === 'weekly' && <WeeklyForm teams={teamOpts} onDone={done} />}
+      {err && <div className="card" role="alert" style={{ color: 'var(--bloom)' }}>{err}</div>}
+
+      <LoadState loading={loading} error={error} empty={false} emptyText="" />
+      {!loading && !error && (
+        <>
+          {view === 'week' && <WeekView sessions={ss} events={ev} />}
+          {view === 'month' && <MonthView sessions={ss} events={ev} />}
+          {view === 'events' && (
+            <EventsView events={ev} owner={owner}
+              onEdit={(e) => { setEditing({ kind: 'event', ev: e }); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+              onDelete={(e) => { if (window.confirm(`Delete “${e.title}”? This can’t be undone.`)) void change(() => deleteEvent(e.id)) }} />
+          )}
+          {owner && view === 'week' && <WeeklyManager sessions={ss} onChange={(fn) => void change(fn)} />}
+          {!owner && ss.length === 0 && view === 'week' && (
+            <p className="muted" style={{ fontSize: 13 }}>Class and practice times will appear here once Danny adds them.</p>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
+// Used by Home: the next dated event that hasn't ended yet.
+export function nextEvent(events: CalEvent[]) {
+  const tk = dayKey(today())
+  return events.find((e) => e.starts_on && (e.ends_on ?? e.starts_on) >= tk) ?? null
+}

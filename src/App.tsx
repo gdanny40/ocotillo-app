@@ -4,7 +4,8 @@ import { Home } from './routes/Home'
 import { Join } from './routes/Join'
 import { Landing } from './routes/Landing'
 import { Pending } from './routes/Pending'
-import { Placeholder } from './routes/Placeholder'
+import { News } from './routes/News'
+import { Schedule } from './routes/Schedule'
 import { Profile } from './routes/Profile'
 import { SignupDetails } from './routes/SignupDetails'
 import { MyDancers } from './routes/MyDancers'
@@ -29,7 +30,8 @@ export function App() {
         <Route path="signups" element={<Signups />} />
         <Route path="teams" element={<TeamsRoute />} />
         <Route path="dancers" element={<MyDancers />} />
-        <Route path="schedule" element={<Placeholder eyebrow="Calendar" title="Schedule" note="Class and practice schedule arrives in the next release." />} />
+        <Route path="news" element={<News />} />
+        <Route path="schedule" element={<Schedule />} />
         <Route path="profile" element={<Profile />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
