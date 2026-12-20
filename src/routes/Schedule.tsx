@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState, type FormEvent } from 'react'
-import { listTeams } from '../lib/api'
+import { INSTRUCTOR_LABEL, listCalendarPrivates, listTeams, type CalPrivate } from '../lib/api'
 import {
   dayKey, deleteEvent, deleteWeekly, eventOnDay, fmtEventDates, fmtTime, fmtTimeRange, KIND_LABEL, listEvents, listWeekly,
   saveEvent, saveWeekly, sessionsOnDay, WEEKDAYS,
@@ -11,6 +11,10 @@ import { LoadState } from '../components/State'
 import { listAttendanceMarks, localDay, type AttendanceMark } from '../lib/points'
 
 // Check-ins shown on the calendar: key `${sessionId}|${YYYY-MM-DD}`.
+// Booked privates (and scheduled make-ups) the viewer can see.
+const PrivatesCtx = createContext<{ list: CalPrivate[]; showName: boolean }>({ list: [], showName: false })
+function privatesOnDay(list: CalPrivate[], key: string) { return list.filter((p) => dayKey(new Date(p.starts_at)) === key) }
+
 const MarksCtx = createContext<{ marks: Map<string, AttendanceMark[]>; staff: boolean }>({ marks: new Map(), staff: false })
 
 function MarkPill({ s, date }: { s: WeeklySession; date: Date }) {
@@ -52,15 +56,28 @@ function EventRow({ e }: { e: CalEvent }) {
   )
 }
 
+function PrivateRow({ p }: { p: CalPrivate }) {
+  const { showName } = useContext(PrivatesCtx)
+  const t = new Date(p.starts_at)
+  return (
+    <div className="cal-item private">
+      <span className="cal-time">{fmtTime(`${t.getHours()}:${t.getMinutes()}`)}</span>
+      <span><strong>{p.makeup ? 'Make-up private' : 'Private'}</strong> with {INSTRUCTOR_LABEL[p.instructor]}{showName && p.dancer ? ` · ${p.dancer}` : ''}<span className="muted"> · {p.duration_min} min</span></span>
+    </div>
+  )
+}
+
 function DayList({ date, sessions, events }: { date: Date; sessions: WeeklySession[]; events: CalEvent[] }) {
   const key = dayKey(date)
   const s = sessionsOnDay(sessions, date)
   const ev = events.filter((e) => eventOnDay(e, key))
+  const pv = privatesOnDay(useContext(PrivatesCtx).list, key)
   return (
     <>
       {ev.map((e) => <EventRow key={e.id} e={e} />)}
       {s.map((x) => <SessionRow key={x.id} s={x} date={date} />)}
-      {ev.length === 0 && s.length === 0 && <p className="muted" style={{ margin: '4px 0' }}>Nothing scheduled.</p>}
+      {pv.map((p) => <PrivateRow key={p.id} p={p} />)}
+      {ev.length === 0 && s.length === 0 && pv.length === 0 && <p className="muted" style={{ margin: '4px 0' }}>Nothing scheduled.</p>}
     </>
   )
 }
@@ -84,6 +101,7 @@ function WeekView({ sessions, events }: { sessions: WeeklySession[]; events: Cal
 
 // ---------- Month ----------
 function MonthView({ sessions, events }: { sessions: WeeklySession[]; events: CalEvent[] }) {
+  const privList = useContext(PrivatesCtx).list
   const t = today()
   const [month, setMonth] = useState(new Date(t.getFullYear(), t.getMonth(), 1))
   const [picked, setPicked] = useState<Date>(t)
@@ -122,6 +140,7 @@ function MonthView({ sessions, events }: { sessions: WeeklySession[]; events: Ca
             const key = dayKey(d)
             const hasEvent = monthEvents.some((e) => eventOnDay(e, key))
             const hasSession = sessionsOnDay(sessions, d).length > 0
+            const hasPrivate = privatesOnDay(privList, key).length > 0
             const isToday = key === dayKey(t)
             const isPicked = key === dayKey(picked)
             return (
@@ -133,12 +152,13 @@ function MonthView({ sessions, events }: { sessions: WeeklySession[]; events: Ca
                 <span className="dots" aria-hidden="true">
                   {hasEvent && <i className="dot ev" />}
                   {hasSession && <i className="dot ss" />}
+                  {hasPrivate && <i className="dot pv" />}
                 </span>
               </button>
             )
           })}
         </div>
-        <p className="muted cal-legend"><i className="dot ev" /> Event <i className="dot ss" style={{ marginLeft: 12 }} /> Class / practice</p>
+        <p className="muted cal-legend"><i className="dot ev" /> Event <i className="dot ss" style={{ marginLeft: 12 }} /> Class / practice{privList.length > 0 && <><i className="dot pv" style={{ marginLeft: 12 }} /> Private</>}</p>
       </div>
       <div className="card day">
         <p className="eyebrow" style={{ margin: '0 0 6px' }}>{picked.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
@@ -351,6 +371,7 @@ export function Schedule() {
     }
     return m
   }).data
+  const privates = useLoad(listCalendarPrivates).data ?? []
   const [view, setView] = useState<View>('week')
   const [editing, setEditing] = useState<null | { kind: 'event'; ev?: CalEvent } | { kind: 'weekly' }>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -398,6 +419,7 @@ export function Schedule() {
 
       <LoadState loading={loading} error={error} empty={false} emptyText="" />
       {!loading && !error && (
+        <PrivatesCtx.Provider value={{ list: privates, showName: staff || primaryRole === 'parent' }}>
         <MarksCtx.Provider value={{ marks: marks ?? new Map(), staff }}>
           {view === 'week' && <WeekView sessions={ss} events={ev} />}
           {view === 'month' && <MonthView sessions={ss} events={ev} />}
@@ -411,6 +433,7 @@ export function Schedule() {
             <p className="muted" style={{ fontSize: 13 }}>Class and practice times will appear here once Danny adds them.</p>
           )}
         </MarksCtx.Provider>
+        </PrivatesCtx.Provider>
       )}
     </>
   )

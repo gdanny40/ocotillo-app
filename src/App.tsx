@@ -20,6 +20,7 @@ import { useSession } from './lib/session'
 import { Welcome } from './routes/onboarding/Welcome'
 import { TeamAgreement } from './routes/onboarding/TeamAgreement'
 import { MissedClass } from './routes/MissedClass'
+import { BookPrivate } from './routes/BookPrivate'
 import { OwnerPrivates } from './routes/owner/Privates'
 import { WelcomeSplash } from './components/WelcomeSplash'
 
@@ -60,6 +61,7 @@ export function App() {
         <Route path="schedule" element={<Schedule />} />
         <Route path="missed" element={<MissedClass />} />
         <Route path="privates" element={<OwnerPrivates />} />
+        <Route path="private" element={<BookPrivate />} />
         <Route path="profile" element={<Profile />} />
         <Route path="checkin" element={<CheckIn />} />
         <Route path="leaders" element={<Leaders />} />

@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../lib/session'
 import { useOnboarding } from '../lib/onboarding'
-import { listMissedClasses } from '../lib/api'
+import { INSTRUCTOR_LABEL, listMissedClasses, listPrivates } from '../lib/api'
+import { fmtWhen } from './BookPrivate'
 import { useLoad } from '../lib/useLoad'
 import { MissedClassCard } from '../components/MissedClassCard'
 import { fmtEventDates, fmtTime, listAnnouncements, listEvents } from '../lib/news'
@@ -80,7 +81,9 @@ export function Home() {
 
 function OwnerHome() {
   const open = useLoad(() => listMissedClasses({ open: true }))
-  const waiting = open.data?.filter((m) => m.private_status === 'requested').length ?? 0
+  const lessons = useLoad(() => listPrivates({ open: true }))
+  const waiting = (open.data?.filter((m) => m.private_status === 'requested').length ?? 0)
+    + (lessons.data?.filter((p) => p.status === 'requested').length ?? 0)
   return (
     <>
       <StaffButtons />
@@ -91,8 +94,8 @@ function OwnerHome() {
       </Link>
       <Link to="/app/privates" className="card" style={linkCard}>
         {waiting > 0 && <span className="pill pending" style={{ float: 'right' }}>{waiting} to schedule</span>}
-        <h3>Make-up privates</h3>
-        <p className="muted">Missed classes and private requests.</p>
+        <h3>Privates</h3>
+        <p className="muted">Book a private for a dancer, approve requests and make-ups.</p>
       </Link>
       <Link to="/app/teams" className="card" style={linkCard}>
         <h3>Teams</h3>
@@ -106,6 +109,9 @@ function MemberHome() {
   const { primaryRole } = useSession()
   const { remaining, required, loading } = useOnboarding()
   const missed = useLoad(() => listMissedClasses({ open: true }))
+  const lessons = useLoad(() => listPrivates({ open: true }))
+  const now = new Date().toISOString()
+  const nextPrivate = (lessons.data ?? []).find((p) => p.status === 'scheduled' && p.starts_at && p.starts_at >= now)
   const navigate = useNavigate()
   const pendingPrivates = (missed.data ?? []).filter((m) => m.private_status !== 'done')
   const many = new Set(pendingPrivates.map((m) => m.dancer_id)).size > 1
@@ -141,12 +147,26 @@ function MemberHome() {
 
       {pendingPrivates.map((m) => <MissedClassCard key={m.id} item={m} showDancer={many} onChange={missed.reload} />)}
 
+      {nextPrivate?.starts_at && (
+        <Link to="/app/private" className="card" style={linkCard}>
+          <p className="eyebrow" style={{ margin: '0 0 6px' }}>Your next private</p>
+          <h3>{fmtWhen(nextPrivate.starts_at)}</h3>
+          <p className="muted" style={{ margin: 0 }}>With {INSTRUCTOR_LABEL[nextPrivate.instructor]} · {nextPrivate.duration_min} min{nextPrivate.dancers && primaryRole === 'parent' ? ` · ${nextPrivate.dancers.full_name}` : ''}</p>
+        </Link>
+      )}
+
       <Highlights />
 
       <Link to="/app/missed" className="card" style={linkCard}>
         <h3>I’ll miss a class</h3>
         <p className="muted" style={{ marginBottom: 0 }}>Report an absence and set up your make-up private.</p>
       </Link>
+      {primaryRole !== 'coach' && (
+        <Link to="/app/private" className="card" style={linkCard}>
+          <h3>Book a private</h3>
+          <p className="muted" style={{ marginBottom: 0 }}>One-on-one with Danny or Mayra.</p>
+        </Link>
+      )}
       <Link to="/app/teams" className="card" style={linkCard}>
         <h3>{primaryRole === 'parent' ? 'Your dancers’ teams' : 'Your teams'}</h3>
         <p className="muted">Team placements from Danny show up in Teams.</p>

@@ -46,3 +46,6 @@
 - **Birthdays:** adult dancers give theirs at signup (also enforces 18+ server-side); existing members are asked on the team agreement.
 - **Timing (Danny):** check-in opens 15 minutes before class; a scan more than 2 minutes after start is late (Danny chose a 2-minute buffer). Both
   editable under Leaders > Rules. Recommended display: a tablet or laptop at the door, not Danny's phone.
+- **Private lessons** (`private_lessons`, migration 0009): members request one (Danny / Mayra / either, availability,
+  focus, optional teammate); Danny or a coach approves with a time, or books one straight onto a dancer's calendar.
+  Scheduled privates and scheduled make-ups both show on the Schedule calendar. $75 single, $350 for 5.
