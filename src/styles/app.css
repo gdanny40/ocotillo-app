@@ -268,3 +268,8 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 @keyframes splash-rise { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
 @keyframes splash-bloom { from { opacity: 0; transform: translateY(24px) rotate(-4deg) } to { opacity: .95; transform: rotate(-4deg) } }
 @media (prefers-reduced-motion: reduce) { .splash, .splash.leaving, .splash-bloom, .splash-copy { animation: none; } }
+
+/* Team weekly time slot: day + from + to on one row */
+.slot { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 1; margin: 6px 0; }
+.slot select { grid-column: 1 / -1; }
+.slot input, .slot select { padding: 0 8px; font-size: 15px; }

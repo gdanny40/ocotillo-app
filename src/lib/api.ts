@@ -89,8 +89,9 @@ export async function listTeams() {
 }
 
 export async function createTeam(name: string, style: string | null) {
-  const { error } = await db().from('teams').insert({ name: name.trim(), style: style?.trim() || null })
+  const { data, error } = await db().from('teams').insert({ name: name.trim(), style: style?.trim() || null }).select('id').single()
   if (error) throw error
+  return data.id as string
 }
 
 export async function listApprovedDancers() {
