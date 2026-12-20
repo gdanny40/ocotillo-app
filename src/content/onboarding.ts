@@ -7,13 +7,13 @@
  */
 
 export const WELCOME_VERSION = 1
-export const TEAM_AGREEMENT_VERSION = 1
+export const TEAM_AGREEMENT_VERSION = 2 // v2 (2026-12-20): 3-month commitment
 
 export const WELCOME = {
   greeting: 'Welcome to the team',
   note:
     'We’re so excited you’re here. Ocotillo is more than a team you show up to. It’s a company we build together, one rehearsal at a time. Take two minutes to read who we are and where we’re going.',
-  signoff: '— Danny Garcia, Founder & Artistic Director, and Mayra Galvan, Co-Director & Choreographer',
+  signoff: '— Danny Garcia, Founder & Artistic Director',
   meaning:
     'The ocotillo evokes strength through adversity, renewal after difficult seasons and the beauty of growth. Its red flower is a symbol of our ability to bloom through movement, community and intention.',
   mission:
@@ -39,7 +39,7 @@ export interface AgreementPoint { title: string; text: string }
 export const DUES = {
   /** Monthly amount, e.g. '$120'. null = not announced yet (set before the January launch). */
   monthlyAmount: null as string | null,
-  commitmentMonths: 4,
+  commitmentMonths: 3,
   /** Days after the 1st before a late fee applies. Danny was deciding between 3 and 5. */
   graceDays: 5,
   lateFee: '$25'
@@ -54,7 +54,7 @@ export const TEAM_AGREEMENT: { intro: string; points: AgreementPoint[] } = {
   intro: 'Ocotillo is a team, and teams run on commitment. Please read and agree to each point below.',
   points: [
     {
-      title: `${DUES.commitmentMonths}-month team commitment`,
+      title: `${DUES.commitmentMonths}-month (90-day) team commitment`,
       text:
         `Joining a team is a ${DUES.commitmentMonths}-month commitment. You can stop attending, but you still owe dues for all ${DUES.commitmentMonths} months (monthly dues × ${DUES.commitmentMonths}). After the first ${DUES.commitmentMonths} months, you can end your agreement by talking to Danny.`
     },
