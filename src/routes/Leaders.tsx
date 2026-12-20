@@ -71,7 +71,7 @@ function HowPoints({ s }: { s: StudioSettings }) {
     <div className="card">
       <h3>How points work</h3>
       <div className="row"><span>Checked in on time</span><strong>{signed(s.pts_on_time)}</strong></div>
-      <div className="row"><span>Checked in late (more than {s.late_after_min} min)</span><strong>{signed(s.pts_late)}</strong></div>
+      <div className="row"><span>Checked in late ({s.late_after_min ? `more than ${s.late_after_min} min after start` : 'after class starts'})</span><strong>{signed(s.pts_late)}</strong></div>
       <div className="row"><span>Missed team practice without telling Danny</span><strong>{signed(s.pts_absent)}</strong></div>
       <div className="row"><span>Excused absence</span><strong>{signed(s.pts_excused)}</strong></div>
       <div className="row"><span>Homework in early, quizzes, bonuses</span><strong>extra</strong></div>
@@ -80,7 +80,7 @@ function HowPoints({ s }: { s: StudioSettings }) {
         {LEVELS.map((l, i) => <span key={l.name} style={{ whiteSpace: 'nowrap' }}><LevelIcon level={l} size="sm" /> {Number.isFinite(l.min) ? l.min : 0}{i < LEVELS.length - 1 ? ' · ' : ''}</span>)}
       </p>
       <p className="muted" style={{ fontSize: 13, marginBottom: 0 }}>
-        Points count from {parseDay(s.season_start).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}.
+        Check-in opens {s.opens_before_min} minutes before class. Points count from {parseDay(s.season_start).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}.
         Attendance, timing and effort all count when Danny picks who performs and competes.
       </p>
     </div>
@@ -113,7 +113,7 @@ function SettingsForm({ s, onSaved }: { s: StudioSettings; onSaved: () => void }
         <div><label>Late<input {...num('pts_late')} /></label></div>
         <div><label>Absent, no notice<input {...num('pts_absent')} /></label></div>
         <div><label>Excused<input {...num('pts_excused')} /></label></div>
-        <div><label>Late after (min)<input {...num('late_after_min')} min={0} max={60} /></label></div>
+        <div><label>Grace minutes before late<input {...num('late_after_min')} min={0} max={60} /></label></div>
         <div><label>Check-in opens (min before)<input {...num('opens_before_min')} min={5} max={240} /></label></div>
         <div><label>Studio radius (meters)<input {...num('radius_m')} min={50} max={5000} /></label></div>
         <div><label>Season starts<input type="date" value={f.season_start} onChange={(e) => setF({ ...f, season_start: e.target.value })} /></label></div>
