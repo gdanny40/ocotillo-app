@@ -31,6 +31,7 @@ export interface SignupRow {
   status: 'pending' | 'approved' | 'rejected'
   avatar_path: string | null
   created_at: string
+  user_roles: { role: 'owner' | 'coach' | 'dancer' | 'parent' }[]
   guardian_links: { dancers: { id: string; full_name: string; birthdate: string | null } | null }[]
 }
 
@@ -42,7 +43,7 @@ function db() {
 export async function listSignups(status: 'pending' | 'approved' | 'rejected') {
   const { data, error } = await db()
     .from('profiles')
-    .select('id,email,full_name,phone,account_type,status,avatar_path,created_at,guardian_links(dancers(id,full_name,birthdate))')
+    .select('id,email,full_name,phone,account_type,status,avatar_path,created_at,user_roles!user_roles_user_id_fkey(role),guardian_links(dancers(id,full_name,birthdate))')
     .eq('status', status)
     .order('created_at', { ascending: status === 'pending' })
   if (error) throw error
