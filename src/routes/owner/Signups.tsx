@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { approveMember, listSignups, rejectMember, type SignupRow } from '../../lib/api'
 import { useLoad } from '../../lib/useLoad'
 import { LoadState } from '../../components/State'
+import { Avatar } from '../../components/Avatar'
 
 type Filter = 'pending' | 'approved' | 'rejected'
 
@@ -42,7 +43,10 @@ export function Signups() {
         return (
           <div className="card" key={row.id}>
             <span className="pill pending" style={{ float: 'right' }}>{row.account_type === 'parent' ? 'Parent' : 'Dancer'}</span>
-            <h3>{row.full_name}</h3>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 6 }}>
+              <Avatar path={row.avatar_path} name={row.full_name} size={44} />
+              <h3 style={{ margin: 0 }}>{row.full_name}</h3>
+            </div>
             <p className="muted" style={{ margin: '0 0 6px' }}>{row.email}{row.phone ? ` · ${row.phone}` : ''}</p>
             {kids.length > 0 && (
               <ul style={{ margin: '6px 0 10px', paddingLeft: 18 }}>
