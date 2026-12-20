@@ -169,3 +169,49 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 .ev-sum { padding: 10px 0; border-top: 1px solid var(--line); }
 .ev-sum:first-of-type { border-top: 0; }
 .ev-date { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--oxblood); margin-bottom: 2px; }
+
+/* ---------- Check-in ---------- */
+.checkin-result { border-left: 4px solid var(--gold); }
+.checkin-result.ok { border-left-color: #5d7a43; background: #f1f4ea; }
+.checkin-result.late { border-left-color: #b8862f; background: #f8efdc; }
+.checkin-result.bad { border-left-color: var(--bloom); background: #f8e9e7; }
+.scanner-view { position: relative; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 1; }
+.scanner-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scanner-frame { position: absolute; inset: 18%; border: 3px solid var(--gold); border-radius: 14px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); }
+.checkin-screen .qr { width: min(100%, 420px); aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
+.big-code { font: 700 40px/1 var(--font-body); letter-spacing: .18em; margin: 14px 0 10px; color: var(--ink); }
+.countdown { height: 6px; border-radius: 99px; background: #eadfcd; overflow: hidden; max-width: 420px; margin: 0 auto; }
+.countdown span { display: block; height: 100%; background: var(--oxblood); transition: width 1s linear; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 5px 10px; border-radius: 99px; font-size: 13px; background: #eee6d8; color: var(--muted); }
+.chip.on_time { background: #e3ead9; color: #3f5a2a; font-weight: 600; }
+.chip.late { background: #f1e4c6; color: #7a5a1c; font-weight: 600; }
+.chip.excused { background: #e9e4ef; color: #4e4366; }
+.chip.review { outline: 2px dashed var(--bloom); }
+
+/* ---------- Levels and leaderboard ---------- */
+.lvl { display: inline-flex; align-items: center; gap: 1px; flex: none; }
+.lvl svg { width: 18px; height: 18px; }
+.lvl-sm svg { width: 14px; height: 14px; }
+.lvl-lg svg { width: 34px; height: 34px; }
+.lvl.stars svg { fill: var(--gold); stroke: #8a6a2c; stroke-width: 1; }
+.lvl.trophy svg { fill: currentColor; stroke: #3a2a1a; stroke-width: 1; stroke-linejoin: round; }
+.lvl.trophy.bronze { color: #b0743f; }
+.lvl.trophy.silver { color: #b9bcc2; }
+.lvl.trophy.gold { color: var(--gold); }
+.lvl.trophy.bloom { color: var(--bloom); filter: drop-shadow(0 0 3px rgba(198,161,91,.9)); }
+.lvl-lg { width: 64px; height: 64px; justify-content: center; border-radius: 50%; background: var(--cloth); border: 1px solid var(--gold); }
+.lvl-lg.stars svg { width: 18px; height: 18px; }
+.lvl-lg.stars:has(svg:only-child) svg { width: 30px; height: 30px; }
+.progress { height: 8px; border-radius: 99px; background: #eadfcd; overflow: hidden; margin-top: 12px; }
+.progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--oxblood)); }
+.lb-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.lb-row:first-of-type { border-top: 0; }
+.lb-row.me { background: #f4e9d6; margin: 0 -10px; padding: 10px; border-radius: 10px; }
+.lb-rank { width: 22px; text-align: right; font-weight: 700; color: var(--oxblood); flex: none; }
+.lb-name { flex: 1; min-width: 0; }
+.lb-sub { display: block; font-size: 11.5px; color: var(--muted); }
+.lb-pts { min-width: 36px; text-align: right; }
+.lb-role { flex: none !important; width: 84px; min-height: 34px; padding: 0 6px; font-size: 13px; }
+/* Six tabs (Danny's view) on a narrow phone */
+.tabs:has(a:nth-child(6)) a { letter-spacing: .03em; font-size: 9.5px; }

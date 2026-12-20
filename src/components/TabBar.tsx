@@ -12,26 +12,29 @@ export const TABS: Record<Role, Tab[]> = {
     { to: '/app/signups', label: 'Signups', icon: 'inbox' },
     { to: '/app/teams', label: 'Teams', icon: 'users' },
     { to: '/app/news', label: 'News', icon: 'megaphone' },
-    { to: '/app/schedule', label: 'Schedule', icon: 'calendar' }
+    { to: '/app/schedule', label: 'Schedule', icon: 'calendar' },
+    { to: '/app/leaders', label: 'Leaders', icon: 'trophy' }
   ],
   coach: [
     { to: '/app', label: 'Home', icon: 'home' },
     { to: '/app/teams', label: 'Teams', icon: 'users' },
     { to: '/app/news', label: 'News', icon: 'megaphone' },
-    { to: '/app/schedule', label: 'Schedule', icon: 'calendar' }
+    { to: '/app/schedule', label: 'Schedule', icon: 'calendar' },
+    { to: '/app/leaders', label: 'Leaders', icon: 'trophy' }
   ],
   parent: [
     { to: '/app', label: 'Home', icon: 'home' },
     { to: '/app/dancers', label: 'My dancers', icon: 'heart' },
     { to: '/app/news', label: 'News', icon: 'megaphone' },
     { to: '/app/schedule', label: 'Schedule', icon: 'calendar' },
-    { to: '/app/teams', label: 'Teams', icon: 'users' }
+    { to: '/app/leaders', label: 'Leaders', icon: 'trophy' }
   ],
   dancer: [
     { to: '/app', label: 'Home', icon: 'home' },
     { to: '/app/news', label: 'News', icon: 'megaphone' },
     { to: '/app/schedule', label: 'Schedule', icon: 'calendar' },
-    { to: '/app/teams', label: 'Teams', icon: 'users' }
+    { to: '/app/teams', label: 'Teams', icon: 'users' },
+    { to: '/app/leaders', label: 'Leaders', icon: 'trophy' }
   ]
 }
 

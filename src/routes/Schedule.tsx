@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { createContext, useContext, useMemo, useState, type FormEvent } from 'react'
 import { listTeams } from '../lib/api'
 import {
   dayKey, deleteEvent, deleteWeekly, eventOnDay, fmtEventDates, fmtTime, fmtTimeRange, KIND_LABEL, listEvents, listWeekly,
@@ -8,6 +8,21 @@ import {
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
 import { LoadState } from '../components/State'
+import { listAttendanceMarks, localDay, type AttendanceMark } from '../lib/points'
+
+// Check-ins shown on the calendar: key `${sessionId}|${YYYY-MM-DD}`.
+const MarksCtx = createContext<{ marks: Map<string, AttendanceMark[]>; staff: boolean }>({ marks: new Map(), staff: false })
+
+function MarkPill({ s, date }: { s: WeeklySession; date: Date }) {
+  const { marks, staff } = useContext(MarksCtx)
+  const m = marks.get(`${s.id}|${dayKey(date)}`) ?? []
+  const here = m.filter((x) => x.status === 'on_time' || x.status === 'late')
+  if (m.length === 0) return null
+  if (staff) return <span className="pill ok" style={{ marginLeft: 6 }}>{here.length} checked in</span>
+  const late = m.some((x) => x.status === 'late')
+  const label = here.length ? (late ? 'Checked in late' : '✓ Checked in') : m[0].status === 'excused' ? 'Excused' : 'Absent'
+  return <span className={`pill ${here.length && !late ? 'ok' : 'pending'}`} style={{ marginLeft: 6 }}>{label}</span>
+}
 
 type View = 'week' | 'month' | 'events'
 
@@ -15,11 +30,11 @@ function addDays(d: Date, n: number) { const x = new Date(d); x.setDate(x.getDat
 function today() { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()) }
 
 // ---------- Shared item rows ----------
-function SessionRow({ s }: { s: WeeklySession }) {
+function SessionRow({ s, date }: { s: WeeklySession; date: Date }) {
   return (
     <div className="cal-item session">
       <span className="cal-time">{fmtTimeRange(s.start_time, s.end_time)}</span>
-      <span><strong>{s.title}</strong>{s.teams?.name ? ` · ${s.teams.name}` : ''}{s.location ? <span className="muted"> · {s.location}</span> : null}</span>
+      <span><strong>{s.title}</strong>{s.teams?.name ? ` · ${s.teams.name}` : ''}{s.location ? <span className="muted"> · {s.location}</span> : null}<MarkPill s={s} date={date} /></span>
     </div>
   )
 }
@@ -44,7 +59,7 @@ function DayList({ date, sessions, events }: { date: Date; sessions: WeeklySessi
   return (
     <>
       {ev.map((e) => <EventRow key={e.id} e={e} />)}
-      {s.map((x) => <SessionRow key={x.id} s={x} />)}
+      {s.map((x) => <SessionRow key={x.id} s={x} date={date} />)}
       {ev.length === 0 && s.length === 0 && <p className="muted" style={{ margin: '4px 0' }}>Nothing scheduled.</p>}
     </>
   )
@@ -326,6 +341,16 @@ export function Schedule() {
   const events = useLoad(listEvents)
   const weekly = useLoad(listWeekly)
   const teams = useLoad(async () => (owner ? listTeams() : []), [owner])
+  const staff = owner || primaryRole === 'coach'
+  const marks = useLoad(async () => {
+    const from = new Date(); from.setDate(from.getDate() - 70)
+    const m = new Map<string, AttendanceMark[]>()
+    for (const a of await listAttendanceMarks(localDay(from), localDay())) {
+      const k = `${a.session_id}|${a.class_date}`
+      m.set(k, [...(m.get(k) ?? []), a])
+    }
+    return m
+  }).data
   const [view, setView] = useState<View>('week')
   const [editing, setEditing] = useState<null | { kind: 'event'; ev?: CalEvent } | { kind: 'weekly' }>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -373,7 +398,7 @@ export function Schedule() {
 
       <LoadState loading={loading} error={error} empty={false} emptyText="" />
       {!loading && !error && (
-        <>
+        <MarksCtx.Provider value={{ marks: marks ?? new Map(), staff }}>
           {view === 'week' && <WeekView sessions={ss} events={ev} />}
           {view === 'month' && <MonthView sessions={ss} events={ev} />}
           {view === 'events' && (
@@ -385,7 +410,7 @@ export function Schedule() {
           {!owner && ss.length === 0 && view === 'week' && (
             <p className="muted" style={{ fontSize: 13 }}>Class and practice times will appear here once Danny adds them.</p>
           )}
-        </>
+        </MarksCtx.Provider>
       )}
     </>
   )

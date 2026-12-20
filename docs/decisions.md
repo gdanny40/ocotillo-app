@@ -18,3 +18,18 @@
 - **Profile photos are for logins only**, so dancers under 18 (added by a parent, no login) never have a photo;
   they show a generic initials avatar. Photos visible to the member and owner. Showing teammates' photos
   comes with the team roster view.
+
+## 2026-12-20 (check-in and points)
+- **Check-in uses a rotating code, not a printed QR.** A signed-in staff screen at the studio shows a QR and the same
+  6-digit code; it changes every 30 seconds and is made from a secret only the database can read, so a photo of it
+  stops working within a minute. Wrong codes are rate limited (8 per 10 minutes).
+- **Location is a second check, and it flags rather than blocks.** If the studio location is set, a check-in from
+  farther than the radius (or with location off) is saved as "needs review" and earns no points until staff approve it.
+  Only the distance is stored, never coordinates.
+- **Absent is computed, not typed.** A team member with no check-in for a finished team practice counts as absent.
+  Staff can mark excused, change any mark, or cancel a class date (holidays). Open classes only count check-ins.
+- **Points live in the database** (`studio_settings`): on time +10, late +4, absent -5, excused 0, plus staff awards
+  for homework in early, quizzes and bonuses (`point_awards`). The season start date resets the board.
+- **Levels:** 1-3 stars, then bronze, silver, gold trophy, then Golden Ocotillo (0 / 50 / 100 / 175 / 275 / 400 / 550).
+- **Leaderboard visibility:** members see their own teams' names, levels and points; full counts only for themselves
+  and their kids. Staff see everything, set each dancer as lead/follow, and can rank leads and follows separately.
