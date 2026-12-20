@@ -124,6 +124,26 @@ input:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px;
 select { flex: 1; }
 .pill.captain { background: #f3e6c4; color: #6b4e12; margin-left: 6px; }
 
+/* ---------- Onboarding ---------- */
+.desert { position: relative; margin: -18px -16px 12px; min-height: 260px; overflow: hidden; background: var(--obsidian); border-bottom: 2px solid var(--gold); }
+.desert-sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+.desert-bloom { position: absolute; right: -36px; bottom: -14px; width: 250px; max-width: 64%; height: auto; transform: rotate(-4deg); opacity: .96; }
+.desert-copy { position: relative; padding: 112px 18px 18px; max-width: 70%; }
+.desert-copy .title { font-size: 34px; line-height: 1.05; text-shadow: 0 2px 10px #000a; }
+.statement { background: var(--wine); color: var(--champagne); border-color: var(--gold); }
+.statement .eyebrow { color: var(--gold); }
+.lede { font-family: var(--font-display); font-size: 21px; line-height: 1.35; margin: 0; }
+.gold-rule { width: 48px; height: 1px; background: var(--gold); margin: 16px 0; }
+.values { margin: 0; display: grid; gap: 12px; }
+.values dt { font-family: var(--font-display); font-size: 19px; color: var(--oxblood); }
+.values dd { margin: 2px 0 0; color: var(--muted); line-height: 1.5; }
+.motto { text-align: center; font-family: var(--font-display); font-style: italic; font-size: 20px; color: var(--oxblood); margin: 20px 0; }
+.agree { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; letter-spacing: 0; font-size: 15px; cursor: pointer; }
+.agree input { width: 22px; min-height: 22px; height: 22px; flex: 0 0 22px; margin-top: 2px; accent-color: var(--oxblood); }
+.agree strong { display: block; font-size: 16px; margin-bottom: 4px; }
+.agree .muted { display: block; line-height: 1.55; }
+.notice { border: 1px solid var(--gold); box-shadow: inset 4px 0 0 var(--oxblood); }
+.screen.onboarding { min-height: 100%; }
 /* ---------- News feed ---------- */
 textarea {
   width: 100%; padding: 12px 14px; font: 16px/1.4 var(--font-body);
@@ -216,3 +236,11 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 /* Six tabs (Danny's view) on a narrow phone */
 .tabs:has(a:nth-child(6)) a { letter-spacing: .03em; font-size: 9.5px; }
 .lb-gap { text-align: center; color: var(--muted); letter-spacing: .3em; padding: 2px 0; border-top: 1px solid var(--line); }
+/* ---------- Continue with Google ---------- */
+.oauth { margin-bottom: 4px; }
+.btn.oauth-google {
+  background: #fff; color: #1f1f1f; border-color: #747775;
+  text-transform: none; letter-spacing: 0; font-size: 15px;
+}
+.or { display: flex; align-items: center; gap: 10px; margin: 16px 0 2px; color: var(--muted); font-size: 12px; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: #cdbfa6; }

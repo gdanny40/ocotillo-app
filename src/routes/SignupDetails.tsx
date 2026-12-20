@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { Header } from '../components/Header'
 import { AccountError } from '../components/AccountError'
@@ -14,9 +14,15 @@ export function SignupDetails() {
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [dancers, setDancers] = useState<DancerInput[]>([{ full_name: '', birthdate: null }])
-  const [ageOk, setAgeOk] = useState(false)
+  const [birthdate, setBirthdate] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Google sign-ins come with a name; start with it so they only have to check it.
+  const googleName = (session?.user.user_metadata?.full_name ?? session?.user.user_metadata?.name) as string | undefined
+  useEffect(() => {
+    if (googleName) setFullName((n) => n || googleName)
+  }, [googleName])
 
   if (loading) return null
   if (loadError) return <AccountError message={loadError} />
@@ -29,13 +35,18 @@ export function SignupDetails() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!type) return
+    if (type === 'dancer' && !isAdult(birthdate)) {
+      setError('You need to be 18 or older to have your own login. Under 18? A parent signs up and adds you.')
+      return
+    }
     setBusy(true); setError(null)
     try {
       await submitSignup({
         accountType: type,
         fullName: fullName.trim(),
         phone: phone.trim() || null,
-        dancers: type === 'parent' ? dancers.filter((d) => d.full_name.trim()) : []
+        dancers: type === 'parent' ? dancers.filter((d) => d.full_name.trim()) : [],
+        birthdate: type === 'dancer' ? birthdate : null
       })
       await refresh()
       nav('/pending', { replace: true })
@@ -68,10 +79,11 @@ export function SignupDetails() {
               <label htmlFor="phone">Phone (optional)</label>
               <input id="phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
               {type === 'dancer' && (
-                <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 500 }}>
-                  <input type="checkbox" style={{ width: 20, minHeight: 20 }} checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} required />
-                  I’m 18 or older. (Under 18? A parent signs up and adds you.)
-                </label>
+                <>
+                  <label htmlFor="bday">Birthday</label>
+                  <input id="bday" type="date" required autoComplete="bday" value={birthdate} onChange={(e) => setBirthdate(e.target.value)} />
+                  <p className="muted" style={{ fontSize: 12, margin: '6px 0 0' }}>You need to be 18+ for your own login. Under 18? A parent signs up and adds you.</p>
+                </>
               )}
             </div>
           )}
@@ -83,8 +95,8 @@ export function SignupDetails() {
                 <div key={i}>
                   <label htmlFor={`d${i}`}>Dancer’s full name</label>
                   <input id={`d${i}`} required={i === 0} value={d.full_name} onChange={(e) => setDancer(i, { full_name: e.target.value })} />
-                  <label htmlFor={`b${i}`}>Date of birth</label>
-                  <input id={`b${i}`} type="date" value={d.birthdate ?? ''} onChange={(e) => setDancer(i, { birthdate: e.target.value || null })} />
+                  <label htmlFor={`b${i}`}>Birthday</label>
+                  <input id={`b${i}`} type="date" required={i === 0 || !!d.full_name.trim()} value={d.birthdate ?? ''} onChange={(e) => setDancer(i, { birthdate: e.target.value || null })} />
                 </div>
               ))}
               <p />
@@ -98,4 +110,11 @@ export function SignupDetails() {
       </main>
     </>
   )
+}
+
+function isAdult(date: string) {
+  if (!date) return false
+  const [y, m, d] = date.split('-').map(Number)
+  const now = new Date()
+  return new Date(y + 18, m - 1, d) <= now
 }

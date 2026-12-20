@@ -33,3 +33,14 @@
 - **Levels:** 1-3 stars, then bronze, silver, gold trophy, then Golden Ocotillo (0 / 50 / 100 / 175 / 275 / 400 / 550).
 - **Leaderboard visibility (Danny, for retention):** members see only the top 5 on their teams plus their own row
   (and their kids'), with full counts only for themselves; their own score card is also on Profile. Staff see everything, set each dancer as lead/follow, and can rank leads and follows separately.
+- **Onboarding = two records per login.** `welcome` (read welcome, mission, vision, values, inclusion) and
+  `team` (signed team agreement, typed name). Stored in `member_agreements` with a version; bumping the
+  version in `src/content/onboarding.ts` asks everyone to sign again. Danny signs nothing; coaches read the welcome only.
+  Available while pending too. Shown as a dashboard card, not a hard gate.
+- **Dues: 4-month team commitment, due on the 1st** (owe all 4 months even if they stop; amount TBD before Jan launch;
+  grace period 5 days then $25 late fee, set in `DUES`). Card on file + auto-draft comes with Square; the agreement
+  is an acknowledgement only for now.
+- **Missed class -> make-up private.** Member reports the absence; it stays pending on Home until they request
+  a private (Danny, Mayra or either, with availability) and the owner approves it with a time.
+- **Make-up privates are paid:** $75 single, $350 for 5. Can be shared with a teammate who missed the same class.
+- **Birthdays:** adult dancers give theirs at signup (also enforces 18+ server-side); existing members are asked on the team agreement.
