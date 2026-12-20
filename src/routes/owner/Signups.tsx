@@ -6,6 +6,15 @@ import { Avatar } from '../../components/Avatar'
 
 type Filter = 'pending' | 'approved' | 'rejected'
 
+const ROLE_LABEL = { owner: 'Director', coach: 'Coach', parent: 'Parent', dancer: 'Dancer' } as const
+const ROLE_RANK = ['owner', 'coach', 'parent', 'dancer'] as const
+
+/** Granted role if any (approved members), else what they signed up as. */
+function badge(row: SignupRow) {
+  const top = ROLE_RANK.find((r) => row.user_roles?.some((u) => u.role === r))
+  return top ? ROLE_LABEL[top] : row.account_type === 'parent' ? 'Parent' : 'Dancer'
+}
+
 function age(birthdate: string | null) {
   if (!birthdate) return null
   const b = new Date(birthdate), n = new Date()
@@ -42,7 +51,7 @@ export function Signups() {
         const kids = row.guardian_links.map((g) => g.dancers).filter(Boolean) as { id: string; full_name: string; birthdate: string | null }[]
         return (
           <div className="card" key={row.id}>
-            <span className="pill pending" style={{ float: 'right' }}>{row.account_type === 'parent' ? 'Parent' : 'Dancer'}</span>
+            <span className="pill pending" style={{ float: 'right' }}>{badge(row)}</span>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 6 }}>
               <Avatar path={row.avatar_path} name={row.full_name} size={44} />
               <h3 style={{ margin: 0 }}>{row.full_name}</h3>
