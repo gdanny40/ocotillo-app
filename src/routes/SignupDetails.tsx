@@ -70,7 +70,7 @@ export function SignupDetails() {
               {type === 'dancer' && (
                 <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 500 }}>
                   <input type="checkbox" style={{ width: 20, minHeight: 20 }} checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} required />
-                  I’m 13 or older. (Younger dancers: a parent signs up for you.)
+                  I’m 18 or older. (Under 18? A parent signs up and adds you.)
                 </label>
               )}
             </div>
