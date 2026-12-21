@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { approveMember, listSignups, rejectMember, setMemberRole, type SignupRow } from '../../lib/api'
+import { approveMember, deleteMember, listSignups, rejectMember, sendWelcomeEmail, setMemberRole, type SignupRow } from '../../lib/api'
 import { useLoad } from '../../lib/useLoad'
 import { LoadState } from '../../components/State'
 import { Avatar } from '../../components/Avatar'
@@ -29,12 +29,32 @@ export function Signups() {
   const { data, error, loading, reload } = useLoad(() => listSignups(filter), [filter])
   const [busy, setBusy] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
 
   async function act(row: SignupRow, fn: (id: string) => Promise<void>) {
-    setBusy(row.id); setActionError(null)
+    setBusy(row.id); setActionError(null); setNotice(null)
     try { await fn(row.id); await reload() }
     catch (e) { setActionError(e instanceof Error ? e.message : 'That didn’t work.') }
     finally { setBusy(null) }
+  }
+
+  async function approve(row: SignupRow) {
+    await act(row, async (id) => {
+      await approveMember(id)
+      const err = await sendWelcomeEmail(id)
+      const first = row.full_name.split(' ')[0]
+      if (err) setActionError(`${first} is approved, but the welcome email didn’t send: ${err}`)
+      else setNotice(`${first} is approved and a welcome email is on its way to ${row.email}.`)
+    })
+  }
+
+  async function remove(row: SignupRow) {
+    await act(row, async (id) => {
+      await deleteMember(id, row.avatar_path)
+      setConfirmDelete(null)
+      setNotice(`${row.full_name} was deleted.`)
+    })
   }
 
   return (
@@ -46,6 +66,7 @@ export function Signups() {
           <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)}>{f[0].toUpperCase() + f.slice(1)}</button>
         ))}
       </div>
+      {notice && <div className="card" role="status">{notice}</div>}
       {actionError && <div className="card" role="alert" style={{ color: 'var(--bloom)' }}>{actionError}</div>}
       <LoadState loading={loading} error={error} empty={!!data && data.length === 0} emptyText={filter === 'pending' ? 'No signups waiting. Share the join link to get people in.' : `No ${filter} members yet.`} />
       {data?.map((row) => {
@@ -82,9 +103,24 @@ export function Signups() {
             )}
             {filter !== 'approved' && (
               <div style={{ display: 'flex', gap: 8 }}>
-                <button className="btn" disabled={busy === row.id} onClick={() => act(row, approveMember)}>Approve</button>
+                <button className="btn" disabled={busy === row.id} onClick={() => approve(row)}>Approve</button>
                 {filter === 'pending' && <button className="btn ghost" disabled={busy === row.id} onClick={() => act(row, rejectMember)}>Reject</button>}
               </div>
+            )}
+            {!row.user_roles?.some((u) => u.role === 'owner') && (
+              confirmDelete === row.id ? (
+                <div className="danger-zone" role="group" aria-label={`Confirm deleting ${row.full_name}`}>
+                  <p style={{ margin: '0 0 8px' }}>
+                    Permanently delete <b>{row.full_name}</b>{row.guardian_links.length ? ' and the dancers linked only to them' : ''}? Their login, profile, photo, team spots, attendance and points are removed. This can’t be undone.
+                  </p>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button className="btn danger" disabled={busy === row.id} onClick={() => remove(row)}>{busy === row.id ? 'Deleting…' : 'Delete forever'}</button>
+                    <button className="btn ghost" disabled={busy === row.id} onClick={() => setConfirmDelete(null)}>Cancel</button>
+                  </div>
+                </div>
+              ) : (
+                <button className="link" style={{ marginTop: 10, paddingLeft: 0 }} onClick={() => setConfirmDelete(row.id)}>Delete member…</button>
+              )
             )}
           </div>
         )
