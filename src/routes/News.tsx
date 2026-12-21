@@ -9,6 +9,7 @@ import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
 import { LoadState } from '../components/State'
 import { RichText } from '../components/RichText'
+import { errText } from '../lib/image'
 
 export function Flyer({ path, alt }: { path: string; alt: string }) {
   const [url, setUrl] = useState<string | null>(null)
@@ -83,7 +84,7 @@ function Composer({ onPosted }: { onPosted: () => Promise<void> }) {
       setTitle(''); setBody(''); setFlyer(null); setEventId(''); setTeamId(''); setPin(false); setOpen(false)
       if (fileRef.current) fileRef.current.value = ''
       await onPosted()
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Couldn’t post that.') }
+    } catch (e) { setErr(errText(e, 'Couldn’t post that.')) }
     finally { setBusy(false) }
   }
 
@@ -126,7 +127,7 @@ export function News() {
 
   async function change(fn: () => Promise<void>) {
     setErr(null)
-    try { await fn(); await feed.reload() } catch (e) { setErr(e instanceof Error ? e.message : 'That didn’t work.') }
+    try { await fn(); await feed.reload() } catch (e) { setErr(errText(e, 'That didn’t work.')) }
   }
 
   return (

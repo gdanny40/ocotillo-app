@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { decodeImage, looksLikeImage } from './image'
 
 function db() {
   if (!supabase) throw new Error('Supabase is not configured yet.')
@@ -22,6 +23,8 @@ export interface CalEvent {
   link_url: string | null
   team_id: string | null // legacy, always null now: audience lives in event_audience
   flyer_path: string | null
+  /** Wide banner art across the top of the event (a file in public/, e.g. /events/vegas-banner.jpg). */
+  banner_path: string | null
   /** Show "X days to go" (big competitions). */
   countdown: boolean
   teams?: { name: string } | null
@@ -117,8 +120,8 @@ const MAX_EDGE = 1600
 
 /** Shrinks a flyer to at most 1600px on its long edge as JPEG. Re-encoding drops EXIF (incl. GPS). */
 async function toFlyerJpeg(file: File): Promise<Blob> {
-  if (!file.type.startsWith('image/')) throw new Error('Please choose an image (JPG, PNG or HEIC). For a PDF flyer, take a screenshot first.')
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  if (!looksLikeImage(file)) throw new Error('Please choose an image (JPG, PNG or HEIC). For a PDF flyer, take a screenshot first.')
+  const bmp = await decodeImage(file)
   const scale = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bmp.width * scale)
@@ -126,7 +129,7 @@ async function toFlyerJpeg(file: File): Promise<Blob> {
   const ctx = canvas.getContext('2d')!
   ctx.fillStyle = '#fff' // transparent PNGs would turn black in JPEG
   ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height)
+  ctx.drawImage(bmp.source, 0, 0, canvas.width, canvas.height)
   bmp.close()
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.85))
   if (!blob) throw new Error('Couldn’t process that image. Try another one.')
@@ -143,7 +146,17 @@ export async function uploadFlyer(file: File) {
 
 const flyerCache = new Map<string, { url: string; exp: number }>()
 
+/** Paths starting with "/" are images shipped with the app (public/events/...), not uploads. */
+export function isStaticImage(path: string) { return path.startsWith('/') && !path.startsWith('//') }
+
+async function removeUploaded(path: string) {
+  if (isStaticImage(path)) return
+  await db().storage.from('flyers').remove([path])
+  flyerCache.delete(path)
+}
+
 export async function flyerUrl(path: string): Promise<string | null> {
+  if (isStaticImage(path)) return path
   if (!supabase) return null
   const hit = flyerCache.get(path)
   if (hit && hit.exp > Date.now()) return hit.url
@@ -154,7 +167,7 @@ export async function flyerUrl(path: string): Promise<string | null> {
 }
 
 // ---------- Events ----------
-const EVENT_COLS = 'id,title,kind,status,starts_on,ends_on,start_time,location,details,link_url,team_id,flyer_path,countdown,teams(name)'
+const EVENT_COLS = 'id,title,kind,status,starts_on,ends_on,start_time,location,details,link_url,team_id,flyer_path,banner_path,countdown,teams(name)'
 
 /** All events the user can see. Undated (TBA) events come last. */
 export async function listEvents() {
@@ -186,8 +199,10 @@ export async function saveEvent(input: EventInput, id: string | undefined, opts:
   const oldFlyer = input.flyer_path
   if (opts.flyer) flyer_path = await uploadFlyer(opts.flyer)
   else if (opts.flyer === null) flyer_path = null
+  // banner_path is set by migrations (app art), never from this form.
+  const { banner_path: _banner, ...rest } = input
   const row = {
-    ...input,
+    ...rest,
     title: input.title.trim(),
     location: input.location?.trim() || null,
     details: input.details?.trim() || null,
@@ -206,10 +221,7 @@ export async function saveEvent(input: EventInput, id: string | undefined, opts:
     if (error) throw error
     eventId = data.id as string
   }
-  if (oldFlyer && oldFlyer !== flyer_path) {
-    await db().storage.from('flyers').remove([oldFlyer])
-    flyerCache.delete(oldFlyer)
-  }
+  if (oldFlyer && oldFlyer !== flyer_path) await removeUploaded(oldFlyer)
   const { error: de } = await db().from('event_audience').delete().eq('event_id', eventId!)
   if (de) throw de
   const rows = [
@@ -225,10 +237,7 @@ export async function saveEvent(input: EventInput, id: string | undefined, opts:
 export async function deleteEvent(e: Pick<CalEvent, 'id' | 'flyer_path'>) {
   const { error } = await db().from('events').delete().eq('id', e.id)
   if (error) throw error
-  if (e.flyer_path) {
-    await db().storage.from('flyers').remove([e.flyer_path])
-    flyerCache.delete(e.flyer_path)
-  }
+  if (e.flyer_path) await removeUploaded(e.flyer_path)
 }
 
 // ---------- Weekly schedule ----------

@@ -6,6 +6,7 @@ import { isConfigured } from '../lib/supabase'
 import { MyPointsCards } from './Leaders'
 import { Link } from 'react-router-dom'
 import { useOnboarding } from '../lib/onboarding'
+import { errText } from '../lib/image'
 
 export function Profile() {
   const { profile, roles, signOut, refresh, session } = useSession()
@@ -21,7 +22,7 @@ export function Profile() {
     if (!file || !session) return
     setBusy(true); setError(null)
     try { await uploadAvatar(session.user.id, file); await refresh(); setVersion((v) => v + 1) }
-    catch (err) { setError(err instanceof Error ? err.message : 'Upload failed. Try again.') }
+    catch (err) { setError(errText(err, 'Upload failed. Try again.')) }
     finally { setBusy(false) }
   }
 
@@ -29,7 +30,7 @@ export function Profile() {
     if (!session || !profile?.avatar_path) return
     setBusy(true); setError(null)
     try { await removeAvatar(session.user.id, profile.avatar_path); await refresh(); setVersion((v) => v + 1) }
-    catch (err) { setError(err instanceof Error ? err.message : 'Couldn’t remove the photo.') }
+    catch (err) { setError(errText(err, 'Couldn’t remove the photo.')) }
     finally { setBusy(false) }
   }
 

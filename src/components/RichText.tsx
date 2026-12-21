@@ -2,24 +2,25 @@ import type { ReactNode } from 'react'
 
 /**
  * Plain text with two light touches, so long event details read well on a phone:
- *   "## Heading" starts a section that folds open/closed,
+ *   "## Heading" starts a section that folds open/closed (starts closed),
+ *   "### Heading" is the same but starts open (e.g. a workshop schedule),
  *   "- item" is a bullet.
  * Everything is rendered as text (no HTML), so nothing typed here can inject markup.
  */
 export function RichText({ text }: { text: string }) {
   const lines = text.replace(/\r\n/g, '\n').split('\n')
   const intro: string[] = []
-  const sections: { title: string; lines: string[] }[] = []
+  const sections: { title: string; open: boolean; lines: string[] }[] = []
   for (const line of lines) {
-    const h = line.match(/^##\s+(.+)/)
-    if (h) sections.push({ title: h[1].trim(), lines: [] })
+    const h = line.match(/^(###?)\s+(.+)/)
+    if (h) sections.push({ title: h[2].trim(), open: h[1] === '###', lines: [] })
     else (sections.length ? sections[sections.length - 1].lines : intro).push(line)
   }
   return (
     <div className="rich">
       {block(intro)}
       {sections.map((s, i) => (
-        <details key={i}>
+        <details key={i} open={s.open || undefined}>
           <summary>{s.title}</summary>
           {block(s.lines)}
         </details>
