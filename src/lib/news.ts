@@ -22,6 +22,8 @@ export interface CalEvent {
   link_url: string | null
   team_id: string | null // legacy, always null now: audience lives in event_audience
   flyer_path: string | null
+  /** Wide banner art across the top of the event (a file in public/, e.g. /events/vegas-banner.jpg). */
+  banner_path: string | null
   /** Show "X days to go" (big competitions). */
   countdown: boolean
   teams?: { name: string } | null
@@ -143,7 +145,17 @@ export async function uploadFlyer(file: File) {
 
 const flyerCache = new Map<string, { url: string; exp: number }>()
 
+/** Paths starting with "/" are images shipped with the app (public/events/...), not uploads. */
+export function isStaticImage(path: string) { return path.startsWith('/') && !path.startsWith('//') }
+
+async function removeUploaded(path: string) {
+  if (isStaticImage(path)) return
+  await db().storage.from('flyers').remove([path])
+  flyerCache.delete(path)
+}
+
 export async function flyerUrl(path: string): Promise<string | null> {
+  if (isStaticImage(path)) return path
   if (!supabase) return null
   const hit = flyerCache.get(path)
   if (hit && hit.exp > Date.now()) return hit.url
@@ -154,7 +166,7 @@ export async function flyerUrl(path: string): Promise<string | null> {
 }
 
 // ---------- Events ----------
-const EVENT_COLS = 'id,title,kind,status,starts_on,ends_on,start_time,location,details,link_url,team_id,flyer_path,countdown,teams(name)'
+const EVENT_COLS = 'id,title,kind,status,starts_on,ends_on,start_time,location,details,link_url,team_id,flyer_path,banner_path,countdown,teams(name)'
 
 /** All events the user can see. Undated (TBA) events come last. */
 export async function listEvents() {
@@ -206,10 +218,7 @@ export async function saveEvent(input: EventInput, id: string | undefined, opts:
     if (error) throw error
     eventId = data.id as string
   }
-  if (oldFlyer && oldFlyer !== flyer_path) {
-    await db().storage.from('flyers').remove([oldFlyer])
-    flyerCache.delete(oldFlyer)
-  }
+  if (oldFlyer && oldFlyer !== flyer_path) await removeUploaded(oldFlyer)
   const { error: de } = await db().from('event_audience').delete().eq('event_id', eventId!)
   if (de) throw de
   const rows = [
@@ -225,10 +234,7 @@ export async function saveEvent(input: EventInput, id: string | undefined, opts:
 export async function deleteEvent(e: Pick<CalEvent, 'id' | 'flyer_path'>) {
   const { error } = await db().from('events').delete().eq('id', e.id)
   if (error) throw error
-  if (e.flyer_path) {
-    await db().storage.from('flyers').remove([e.flyer_path])
-    flyerCache.delete(e.flyer_path)
-  }
+  if (e.flyer_path) await removeUploaded(e.flyer_path)
 }
 
 // ---------- Weekly schedule ----------

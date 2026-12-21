@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type FormEvent } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { listApprovedDancers, listTeams, myTeamIds, type DancerLite } from '../lib/api'
 import { Flyer } from './News'
 import { RichText } from '../components/RichText'
@@ -101,12 +101,42 @@ function WeekView({ sessions, events }: { sessions: WeeklySession[]; events: Cal
 }
 
 // ---------- Month ----------
+/** "Bachata Performance Team" -> "Bachata"; "ULDC: Ultimate Latin…" -> "ULDC". Full names stay in the day sheet. */
+function chipName(name: string) {
+  const n = name.split(':')[0].replace(/\s*(performance\s+)?team$/i, '').trim()
+  return n || name
+}
+function shortTime(t: string) {
+  const [h, m] = t.split(':').map(Number)
+  const h12 = h % 12 || 12
+  return `${h12}${m ? `:${String(m).padStart(2, '0')}` : ''}${h < 12 ? 'a' : 'p'}`
+}
+
+function DaySheet({ date, sessions, events, onClose }: { date: Date; sessions: WeeklySession[]; events: CalEvent[]; onClose: () => void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [onClose])
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="card sheet" role="dialog" aria-modal="true" aria-label={date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} onClick={(e) => e.stopPropagation()}>
+        <div className="cal-head" style={{ marginBottom: 4 }}>
+          <p className="eyebrow" style={{ margin: 0 }}>{date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+          <button className="link" onClick={onClose} autoFocus>Close</button>
+        </div>
+        <DayList date={date} sessions={sessions} events={events} />
+      </div>
+    </div>
+  )
+}
+
 function MonthView({ sessions, events }: { sessions: WeeklySession[]; events: CalEvent[] }) {
   const isOther = useIsOther()
   const mineSet = useContext(MineCtx)
   const t = today()
   const [month, setMonth] = useState(new Date(t.getFullYear(), t.getMonth(), 1))
-  const [picked, setPicked] = useState<Date>(t)
+  const [open, setOpen] = useState<Date | null>(null)
   const first = month.getDay()
   const daysIn = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   const cells: (Date | null)[] = [
@@ -115,78 +145,78 @@ function MonthView({ sessions, events }: { sessions: WeeklySession[]; events: Ca
   ]
   while (cells.length % 7) cells.push(null)
 
-  function go(n: number) {
-    const m = new Date(month.getFullYear(), month.getMonth() + n, 1)
-    setMonth(m)
-    setPicked(m.getMonth() === t.getMonth() && m.getFullYear() === t.getFullYear() ? t : m)
-  }
-
-  const monthEvents = events.filter((e) => {
-    if (!e.starts_on) return false
-    const lo = dayKey(month), hi = dayKey(new Date(month.getFullYear(), month.getMonth(), daysIn))
-    return e.starts_on <= hi && (e.ends_on ?? e.starts_on) >= lo
-  })
+  const go = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
 
   return (
     <>
-      <div className="card">
+      <div className="card month-card">
         <div className="cal-head">
           <button className="link" onClick={() => go(-1)} aria-label="Previous month">‹ Prev</button>
           <h3 style={{ margin: 0 }}>{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h3>
           <button className="link" onClick={() => go(1)} aria-label="Next month">Next ›</button>
         </div>
         <div className="cal-grid" role="grid" aria-label="Month calendar">
-          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((w, i) => <div key={i} className="cal-dow" aria-hidden="true">{w}</div>)}
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((w) => <div key={w} className="cal-dow" aria-hidden="true">{w}</div>)}
           {cells.map((d, i) => {
-            if (!d) return <div key={i} />
+            if (!d) return <div key={i} className="cal-blank" />
             const key = dayKey(d)
-            const hasEvent = monthEvents.some((e) => eventOnDay(e, key))
+            const dayEvents = events.filter((e) => eventOnDay(e, key))
             const daySessions = sessionsOnDay(sessions, d)
-            const hasSession = daySessions.length > 0
-            const hasOwn = daySessions.some((x) => !isOther(x))
-            const hasOther = daySessions.some((x) => isOther(x))
+            const chips = [
+              ...dayEvents.map((e) => ({ id: e.id, cls: 'ev', label: chipName(e.title), time: e.start_time, full: e.title })),
+              ...daySessions.map((s) => ({
+                id: s.id,
+                cls: `ss${isOther(s) ? ' ot' : mineSet && s.team_id ? ' own' : ''}${s.tentative ? ' tent' : ''}`,
+                label: chipName(s.teams?.name ?? s.title), time: s.start_time, full: s.teams?.name ?? s.title
+              }))
+            ]
+            const n = chips.length
             const isToday = key === dayKey(t)
-            const isPicked = key === dayKey(picked)
+            const label = `${d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}${n ? `: ${chips.map((c) => c.full).join(', ')}` : ''}`
             return (
-              <button key={i} role="gridcell" aria-selected={isPicked}
-                className={`cal-day${isToday ? ' today' : ''}${isPicked ? ' picked' : ''}${hasEvent ? ' has-event' : ''}`}
-                onClick={() => setPicked(d)}
-                aria-label={`${d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvent ? ', has an event' : ''}${hasSession ? ', has class or practice' : ''}`}>
-                <span>{d.getDate()}</span>
-                <span className="dots" aria-hidden="true">
-                  {hasEvent && <i className="dot ev" />}
-                  {hasOwn && <i className="dot ss" />}
-                  {hasOther && <i className="dot ot" />}
-                </span>
+              <button key={i} role="gridcell" className={`cal-day${isToday ? ' today' : ''}${dayEvents.length ? ' has-event' : ''}`}
+                onClick={() => n && setOpen(d)} aria-label={label} aria-disabled={!n}>
+                <span className="cal-num">{d.getDate()}</span>
+                {chips.map((c, j) => (
+                  <span key={c.id} className={`chip ${c.cls} c${j}`} aria-hidden="true">
+                    {c.time && <b className="chip-time">{shortTime(c.time)} </b>}{c.label}
+                  </span>
+                ))}
+                {n > 2 && <span className="chip-more narrow" aria-hidden="true">+{n - 2}</span>}
+                {n > 3 && <span className="chip-more wide" aria-hidden="true">+{n - 3}</span>}
               </button>
             )
           })}
         </div>
-        <p className="muted cal-legend"><i className="dot ev" /> Event <i className="dot ss" style={{ marginLeft: 12 }} /> {mineSet ? 'Your classes' : 'Class / practice'}{mineSet && <><i className="dot ot" style={{ marginLeft: 12 }} /> Other teams</>}</p>
+        <p className="muted cal-legend">
+          <i className="chip-key ev" /> Event
+          <i className="chip-key own" style={{ marginLeft: 10 }} /> {mineSet ? 'Your team' : 'Class / practice'}
+          {mineSet && <><i className="chip-key ot" style={{ marginLeft: 10 }} /> Other teams</>}
+          <span style={{ marginLeft: 'auto' }}>Tap a day for details</span>
+        </p>
       </div>
-      {hasItems(picked, sessions, events) && (
-        <div className="card day">
-          <p className="eyebrow" style={{ margin: '0 0 6px' }}>{picked.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-          <DayList date={picked} sessions={sessions} events={events} />
-        </div>
-      )}
-      {monthEvents.length > 0 && (
-        <div className="card">
-          <p className="eyebrow" style={{ margin: '0 0 6px' }}>Events this month</p>
-          {monthEvents.map((e) => <EventSummary key={e.id} e={e} />)}
-        </div>
-      )}
+      {open && <DaySheet date={open} sessions={sessions} events={events} onClose={() => setOpen(null)} />}
     </>
   )
 }
 
 // ---------- Events list ----------
+function EventCountdown({ n }: { n: number }) {
+  if (n <= 1) return <div className="ev-countdown"><span className="big">{countdownLabel(n)}</span></div>
+  return (
+    <div className="ev-countdown" aria-label={countdownLabel(n)}>
+      <span className="big">{n}</span><span>days to go</span>
+    </div>
+  )
+}
+
 function EventSummary({ e, owner, audience, onEdit, onDelete }: { e: CalEvent; owner?: boolean; audience?: AudienceRow[]; onEdit?: () => void; onDelete?: () => void }) {
   const who = (audience ?? []).map((a) => a.teams?.name ?? a.dancers?.full_name).filter(Boolean)
   return (
     <div className="ev-sum">
+      {e.banner_path && <img className="ev-banner" src={e.banner_path} alt="" loading="lazy" />}
+      {e.countdown && daysUntil(e) !== null && <EventCountdown n={daysUntil(e)!} />}
       <div className="ev-date">{fmtEventDates(e)}{e.start_time ? ` · ${fmtTime(e.start_time)}` : ''}</div>
-      {e.countdown && daysUntil(e) !== null && <div className="countdown">{countdownLabel(daysUntil(e)!)}</div>}
       <div>
         <strong>{e.title}</strong>
         {e.status === 'considering' && <span className="pill pending" style={{ marginLeft: 6 }}>Considering</span>}
@@ -277,7 +307,7 @@ function CalendarSync() {
 // ---------- Owner forms ----------
 const blankEvent: EventInput = {
   title: '', kind: 'event', status: 'going', starts_on: null, ends_on: null, start_time: null,
-  location: null, details: null, link_url: null, team_id: null, flyer_path: null, countdown: false
+  location: null, details: null, link_url: null, team_id: null, flyer_path: null, banner_path: null, countdown: false
 }
 
 function EventForm({ initial, id, teams, dancers, audience, onDone }: {
@@ -344,7 +374,7 @@ function EventForm({ initial, id, teams, dancers, audience, onDone }: {
       <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>Tip: start a line with “## ” for a section people can tap open, and “- ” for a bullet.</p>
       <label htmlFor="ev-link">Website link (optional)</label>
       <input id="ev-link" type="url" placeholder="https://" value={f.link_url ?? ''} onChange={(e) => set('link_url', e.target.value)} />
-      <label className="check"><input type="checkbox" checked={f.countdown} onChange={(e) => set('countdown', e.target.checked)} /> Show a countdown (“42 days to go”) on Home</label>
+      <label className="check"><input type="checkbox" checked={f.countdown} onChange={(e) => set('countdown', e.target.checked)} /> Show a countdown (“42 days to go”) on Home and here</label>
       <label htmlFor="ev-flyer">Flyer image (optional)</label>
       {f.flyer_path && flyer === undefined ? (
         <div className="row" style={{ borderTop: 0 }}>
