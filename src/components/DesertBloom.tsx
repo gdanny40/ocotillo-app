@@ -24,14 +24,16 @@ export function DesertSky({ className, id = 'dusk' }: { className?: string; id?:
 }
 
 /**
- * Brand hero: El Paso-style mountain layers at dusk with the signature ocotillo bloom.
- * Mountains are drawn here; the bloom is the vendor master artwork.
+ * Brand hero: the Brand Book v4 cover photo (Franklin Mountains at dusk with a blooming ocotillo).
+ * Text sits in the dark sky at the top of the photo.
  */
 export function DesertBloom({ children }: { children?: React.ReactNode }) {
   return (
     <div className="desert">
-      <DesertSky className="desert-sky" />
-      <img className="desert-bloom" src="/brand/signature-bloom.svg" alt="" />
+      <picture>
+        <source srcSet="/brand/desert-cover.webp" type="image/webp" />
+        <img className="desert-photo" src="/brand/desert-cover.jpg" alt="Desert mountains at dusk with a blooming ocotillo" />
+      </picture>
       <div className="desert-copy">{children}</div>
     </div>
   )
