@@ -350,3 +350,6 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 }
 .ev-countdown .big { font: 400 40px/1 var(--font-display); color: var(--gold); letter-spacing: 0; text-transform: none; }
 .lb-row > .lvl { width: 46px; justify-content: flex-start; }
+.lb-controls { display: flex; gap: 6px; margin-top: 4px; }
+.lb-controls .lb-role { margin-top: 0; }
+.flair { font-size: 15px; }

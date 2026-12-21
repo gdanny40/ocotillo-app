@@ -2,7 +2,7 @@ import { Fragment, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { listTeams } from '../lib/api'
 import {
-  AWARD_LABEL, deleteAward, getSettings, leaderboard, levelFor, LEVELS, onTimeStreak, pointsHistory, saveSettings, setDanceRole,
+  AWARD_LABEL, deleteAward, FLAIRS, setFlair, getSettings, leaderboard, levelFor, LEVELS, onTimeStreak, pointsHistory, saveSettings, setDanceRole,
   STATUS_LABEL, type AttendanceStatus, type AwardCategory, type DanceRole, type LeaderRow, type StudioSettings
 } from '../lib/points'
 import { parseDay } from '../lib/news'
@@ -30,7 +30,7 @@ function MyCard({ row, staff }: { row: LeaderRow; staff: boolean }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         <Avatar path={row.avatar_path} name={row.full_name} size={56} />
         <div style={{ flex: 1 }}>
-          <p className="eyebrow" style={{ margin: 0 }}>{row.full_name} · #{row.rank} of {row.total}</p>
+          <p className="eyebrow" style={{ margin: 0 }}>{row.full_name}{row.flair ? ` ${row.flair}` : ''} · #{row.rank} of {row.total}</p>
           <h3 style={{ margin: '2px 0' }}>{row.points} points</h3>
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>{level.name}{next ? ` · ${toNext} to ${next.name}` : ' · top level!'}</p>
         </div>
@@ -140,6 +140,7 @@ export function MyPointsCards() {
 export function Leaders() {
   const { primaryRole } = useSession()
   const staff = primaryRole === 'owner' || primaryRole === 'coach'
+  const owner = primaryRole === 'owner'
   const [team, setTeam] = useState<string>('')
   const [filter, setFilter] = useState<Filter>('all')
   const board = useLoad(() => leaderboard(team || null), [team])
@@ -150,6 +151,11 @@ export function Leaders() {
   const rows = board.data ?? []
   const mine = rows.filter((r) => r.is_mine && !staff)
   const shown = rows.filter((r) => filter === 'all' || r.dance_role === filter || r.dance_role === 'both')
+
+  async function flair(id: string, f: string) {
+    setErr(null)
+    try { await setFlair(id, f || null); await board.reload() } catch (e) { setErr(e instanceof Error ? e.message : 'That didn’t work.') }
+  }
 
   async function role(id: string, r: string) {
     setErr(null)
@@ -193,7 +199,7 @@ export function Leaders() {
             <Avatar path={r.avatar_path} name={r.full_name} size={36} />
             <LevelBadge points={r.points} size="sm" />
             <span className="lb-name">
-              {r.full_name}
+              {r.full_name}{r.flair && <span className="flair" aria-hidden="true"> {r.flair}</span>}
               {r.dance_role === 'both'
                 ? <span className="pill captain" title="Leads and follows: shows in both rankings with one score">Both</span>
                 : r.dance_role && <span className="muted" style={{ fontSize: 12 }}> · {ROLE_LABEL[r.dance_role]}</span>}
@@ -202,11 +208,19 @@ export function Leaders() {
                   {r.on_time} on time · {r.late} late · {r.absent} missed{r.excused ? ` · ${r.excused} excused` : ''}{r.bonus ? ` · ${signed(r.bonus)} bonus` : ''}{r.review ? ` · ${r.review} to confirm` : ''}
                 </span>
               )}
-                {staff && filter === 'all' && (
-              <select aria-label={`Lead or follow for ${r.full_name}`} value={r.dance_role ?? ''} onChange={(e) => role(r.dancer_id, e.target.value)} className="lb-role">
-                <option value="">Role?</option><option value="lead">Lead</option><option value="follow">Follow</option><option value="both">Both</option>
-              </select>
-            )}
+              {staff && filter === 'all' && (
+                <span className="lb-controls">
+                  <select aria-label={`Lead or follow for ${r.full_name}`} value={r.dance_role ?? ''} onChange={(e) => role(r.dancer_id, e.target.value)} className="lb-role">
+                    <option value="">Role?</option><option value="lead">Lead</option><option value="follow">Follow</option><option value="both">Both</option>
+                  </select>
+                  {owner && (
+                    <select aria-label={`Name flair for ${r.full_name}`} value={r.flair ?? ''} onChange={(e) => flair(r.dancer_id, e.target.value)} className="lb-role">
+                      <option value="">No flair</option>
+                      {FLAIRS.map((f) => <option key={f} value={f}>{f}</option>)}
+                    </select>
+                  )}
+                </span>
+              )}
             </span>
             <strong className="lb-pts">{r.points}</strong>
           </div>

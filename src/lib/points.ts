@@ -66,6 +66,8 @@ export interface LeaderRow {
   full_name: string
   /** Only adults with their own login can have one. */
   avatar_path: string | null
+  /** Optional emoji Danny puts next to the name. */
+  flair: string | null
   dance_role: DanceRole | null
   team_names: string | null
   points: number
@@ -193,6 +195,14 @@ export async function awardPoints(input: { dancerId: string; points: number; cat
 
 export async function deleteAward(id: string) {
   const { error } = await db().from('point_awards').delete().eq('id', id)
+  if (error) throw error
+}
+
+/** Emoji choices for name flair (owner only). */
+export const FLAIRS = ['🏳️‍🌈', '🔥', '⭐', '👑', '💃', '🕺', '🌵', '🌸', '🎉', '🏆', '💪', '🎂']
+
+export async function setFlair(dancerId: string, flair: string | null) {
+  const { error } = await db().rpc('set_dancer_flair', { p_dancer: dancerId, p_flair: flair })
   if (error) throw error
 }
 

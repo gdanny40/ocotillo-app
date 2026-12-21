@@ -51,3 +51,5 @@
 - **Private students are off the leaderboard** (`profiles.member_type = 'private'`, own login or the parent's).
 - **Points start 2026-12-21:** the first schedule load marked everyone absent for the Dec 20 practice, before
   check-in was used. Attendance now has "Excuse everyone not here" per class for the same situation later.
+- **Name flair (Danny, 2026-12-20):** owner can put one emoji next to a dancer's name on the leaderboard
+  (`dancers.flair`, migration 0019). Irvin asked for the rainbow flag; set by the migration.
