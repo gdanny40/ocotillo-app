@@ -20,6 +20,7 @@ import { useSession } from './lib/session'
 import { Welcome } from './routes/onboarding/Welcome'
 import { TeamAgreement } from './routes/onboarding/TeamAgreement'
 import { MissedClass } from './routes/MissedClass'
+import { BookPrivate } from './routes/BookPrivate'
 import { OwnerPrivates } from './routes/owner/Privates'
 import { WelcomeSplash } from './components/WelcomeSplash'
 
@@ -32,6 +33,12 @@ function TeamsRoute() {
 function StaffOnly({ children }: { children: ReactNode }) {
   const { primaryRole } = useSession()
   return primaryRole === 'owner' || primaryRole === 'coach' ? <>{children}</> : <Navigate to="/app/checkin" replace />
+}
+
+/** Team-only screens (check-in, leaderboard, teams, missed class). Private students go home. */
+function TeamOnly({ children }: { children: ReactNode }) {
+  const { isPrivate } = useSession()
+  return isPrivate ? <Navigate to="/app" replace /> : <>{children}</>
 }
 
 function ScrollToTop() {
@@ -54,15 +61,16 @@ export function App() {
       <Route path="/app" element={<AppShell />}>
         <Route index element={<Home />} />
         <Route path="signups" element={<Signups />} />
-        <Route path="teams" element={<TeamsRoute />} />
-        <Route path="dancers" element={<MyDancers />} />
+        <Route path="teams" element={<TeamOnly><TeamsRoute /></TeamOnly>} />
+        <Route path="dancers" element={<TeamOnly><MyDancers /></TeamOnly>} />
         <Route path="news" element={<News />} />
         <Route path="schedule" element={<Schedule />} />
-        <Route path="missed" element={<MissedClass />} />
+        <Route path="missed" element={<TeamOnly><MissedClass /></TeamOnly>} />
         <Route path="privates" element={<OwnerPrivates />} />
+        <Route path="private" element={<BookPrivate />} />
         <Route path="profile" element={<Profile />} />
-        <Route path="checkin" element={<CheckIn />} />
-        <Route path="leaders" element={<Leaders />} />
+        <Route path="checkin" element={<TeamOnly><CheckIn /></TeamOnly>} />
+        <Route path="leaders" element={<TeamOnly><Leaders /></TeamOnly>} />
         <Route path="checkin-screen" element={<StaffOnly><CheckinScreen /></StaffOnly>} />
         <Route path="attendance" element={<StaffOnly><Attendance /></StaffOnly>} />
       </Route>

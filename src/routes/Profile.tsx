@@ -9,7 +9,7 @@ import { useOnboarding } from '../lib/onboarding'
 import { errText } from '../lib/image'
 
 export function Profile() {
-  const { profile, roles, signOut, refresh, session } = useSession()
+  const { profile, roles, signOut, refresh, session, isPrivate } = useSession()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -55,7 +55,7 @@ export function Profile() {
         <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>Only you and Danny can see your photo for now.</p>
         {error && <p role="alert" style={{ color: 'var(--bloom)' }}>{error}</p>}
       </div>
-      {isConfigured && <MyPointsCards />}
+      {isConfigured && !isPrivate && <MyPointsCards />}
       <Agreements />
       <button className="btn ghost block" onClick={signOut}>Sign out</button>
     </>

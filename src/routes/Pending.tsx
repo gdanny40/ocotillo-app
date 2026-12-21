@@ -15,6 +15,7 @@ export function Pending() {
 }
 
 function PendingBody({ rejected, signOut }: { rejected: boolean; signOut: () => Promise<void> }) {
+  const { isPrivate } = useSession()
   const { remaining, loading } = useOnboarding()
   return (
     <>
@@ -27,14 +28,18 @@ function PendingBody({ rejected, signOut }: { rejected: boolean; signOut: () => 
           <p>
             {rejected
               ? 'If you think this is a mistake, reach out to Ocotillo directly.'
-              : 'Danny reviews every signup and places dancers on their teams. Once you’re approved, your teams and schedule show up here.'}
+              : isPrivate
+                ? 'Danny reviews every signup. Once you’re approved you can request private lessons here and see them on your calendar.'
+                : 'Danny reviews every signup and places dancers on their teams. Once you’re approved, your teams and schedule show up here.'}
           </p>
         </div>
         {!rejected && !loading && remaining.length > 0 && (
           <Link to={remaining[0] === 'welcome' ? '/welcome' : '/agreement'} className="card notice" style={{ display: 'block', textDecoration: 'none' }}>
             <h3>While you wait</h3>
             <p className="muted" style={{ marginBottom: 0 }}>
-              {remaining[0] === 'welcome' ? 'Read our welcome, mission and values, then sign the team agreement.' : 'Sign the team agreement (dues and attendance).'}
+              {remaining[0] !== 'welcome' ? 'Sign the team agreement (dues and attendance).'
+                : remaining.includes('team') ? 'Read our welcome, mission and values, then sign the team agreement.'
+                : 'Read our welcome, mission and values.'}
             </p>
           </Link>
         )}

@@ -46,6 +46,10 @@
 - **Birthdays:** adult dancers give theirs at signup (also enforces 18+ server-side); existing members are asked on the team agreement.
 - **Timing (Danny):** check-in opens 15 minutes before class; a scan more than 2 minutes after start is late (Danny chose a 2-minute buffer). Both
   editable under Leaders > Rules. Recommended display: a tablet or laptop at the door, not Danny's phone.
+- **Private lessons** (`private_lessons`, migration 0009): members request one (Danny / Mayra / either, availability,
+  focus, optional teammate); Danny or a coach approves with a time, or books one straight onto a dancer's calendar.
+  Scheduled privates and scheduled make-ups both show on the Schedule calendar. $75 single, $350 for 5.
+- 2026-12-21: Members are a **team member** or a **private student** (profiles.member_type, migration 0017). Asked at signup, Danny sets/overrides it on Signups. Private students get Home / Privates / Schedule / News only: no team agreement, check-in, leaderboard, teams or missed-class flow, and their calendar hides team practices.
 - **Leaderboard photos (Danny, 2026-12-20):** rows show profile photos. Approved members can now see each other's
   photos (avatars bucket read policy, migration 0018). Under-18 dancers have no login, so always initials.
 - **Private students are off the leaderboard** (`profiles.member_type = 'private'`, own login or the parent's).

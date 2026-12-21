@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { TEAM_AGREEMENT } from '../../content/onboarding'
 import { useOnboarding } from '../../lib/onboarding'
 import { listMyDancers, setDancerBirthdate } from '../../lib/api'
@@ -8,6 +8,9 @@ import { useSession } from '../../lib/session'
 import { OnboardingFrame, homePath } from './OnboardingFrame'
 
 export function TeamAgreement() {
+  const { isPrivate, profile } = useSession()
+  // Private students have no team agreement (no dues or attendance rules).
+  if (isPrivate) return <Navigate to={homePath(profile?.status)} replace />
   return <OnboardingFrame><AgreementBody /></OnboardingFrame>
 }
 

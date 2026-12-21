@@ -6,7 +6,7 @@ import { AccountError } from './AccountError'
 
 /** Gate for everything under /app. UI gating only: the database enforces access with RLS. */
 export function AppShell() {
-  const { loading, session, profile, primaryRole, loadError } = useSession()
+  const { loading, session, profile, primaryRole, isPrivate, loadError } = useSession()
   if (loading) return <div className="hero"><p>Loading…</p></div>
 
   if (loadError) return <AccountError message={loadError} />
@@ -19,7 +19,7 @@ export function AppShell() {
     <>
       <Header />
       <main className="screen"><Outlet /></main>
-      <TabBar role={primaryRole} />
+      <TabBar role={primaryRole} isPrivate={isPrivate} />
     </>
   )
 }

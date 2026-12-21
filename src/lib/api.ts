@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { AccountType, DancerInput } from './types'
+import type { AccountType, DancerInput, MemberType } from './types'
 
 /**
  * Creates the signed-in user's profile (status pending) and their dancer record(s)
@@ -11,6 +11,7 @@ export async function submitSignup(input: {
   phone: string | null
   dancers: DancerInput[]
   birthdate?: string | null
+  memberType: MemberType
 }) {
   if (!supabase) throw new Error('Supabase is not configured yet.')
   const { error } = await supabase.rpc('submit_signup', {
@@ -20,6 +21,18 @@ export async function submitSignup(input: {
     p_dancers: input.dancers,
     p_birthdate: input.birthdate ?? null
   })
+  if (error) throw error
+  // Team is the default, so only a private student needs the extra call. If it fails the
+  // signup is still saved, and Danny can set the type when he approves.
+  if (input.memberType !== 'team') {
+    const uid = (await supabase.auth.getUser()).data.user?.id
+    if (uid) await setMemberType(uid, input.memberType).catch(() => undefined)
+  }
+}
+
+/** Owner: any member. Member: only themselves, while their signup is pending. */
+export async function setMemberType(profileId: string, type: MemberType) {
+  const { error } = await db().rpc('set_member_type', { p_profile: profileId, p_type: type })
   if (error) throw error
 }
 
@@ -32,6 +45,8 @@ export interface SignupRow {
   account_type: 'dancer' | 'parent'
   status: 'pending' | 'approved' | 'rejected'
   avatar_path: string | null
+  /** Missing until migration 0017 has run; treat as 'team'. */
+  member_type?: MemberType
   created_at: string
   user_roles: { role: 'owner' | 'coach' | 'dancer' | 'parent' }[]
   guardian_links: { dancers: { id: string; full_name: string; birthdate: string | null } | null }[]
@@ -48,7 +63,7 @@ function db() {
 export async function listSignups(status: 'pending' | 'approved' | 'rejected') {
   const { data, error } = await db()
     .from('profiles')
-    .select('id,email,full_name,phone,account_type,status,avatar_path,created_at,user_roles!user_roles_user_id_fkey(role),guardian_links(dancers(id,full_name,birthdate)),member_agreements(agreement,version),self:dancers!dancers_user_id_fkey(birthdate)')
+    .select('*,user_roles!user_roles_user_id_fkey(role),guardian_links(dancers(id,full_name,birthdate)),member_agreements(agreement,version),self:dancers!dancers_user_id_fkey(birthdate)')
     .eq('status', status)
     .order('created_at', { ascending: status === 'pending' })
   if (error) throw error
@@ -257,4 +272,73 @@ export async function completeMakeupPrivate(missedId: string) {
 export async function setDancerBirthdate(dancerId: string, date: string) {
   const { error } = await db().rpc('set_dancer_birthdate', { p_dancer: dancerId, p_date: date })
   if (error) throw error
+}
+
+// ---------- Private lessons ----------
+export type LessonStatus = 'requested' | 'scheduled' | 'done' | 'cancelled'
+export interface PrivateLesson {
+  id: string
+  dancer_id: string
+  instructor: Instructor
+  status: LessonStatus
+  starts_at: string | null
+  duration_min: number
+  focus: string | null
+  availability: string | null
+  share_with: string | null
+  created_at: string
+  dancers: { full_name: string } | null
+}
+
+const LESSON_COLS = 'id,dancer_id,instructor,status,starts_at,duration_min,focus,availability,share_with,created_at,dancers(full_name)'
+
+/** RLS: members get their own dancers' privates; Danny and coaches get everyone's. */
+export async function listPrivates(opts: { open?: boolean } = {}) {
+  let q = db().from('private_lessons').select(LESSON_COLS).order('starts_at', { ascending: true, nullsFirst: true }).limit(200)
+  if (opts.open) q = q.in('status', ['requested', 'scheduled'])
+  const { data, error } = await q
+  if (error) throw error
+  return (data ?? []) as unknown as PrivateLesson[]
+}
+
+export async function requestPrivate(dancerId: string, instructor: Instructor, availability: string, focus: string, shareWith: string) {
+  const { error } = await db().rpc('request_private', {
+    p_dancer: dancerId, p_instructor: instructor, p_availability: availability, p_focus: focus, p_share_with: shareWith
+  })
+  if (error) throw error
+}
+
+export async function bookPrivate(dancerId: string, at: Date, durationMin: number, instructor: Instructor, focus: string) {
+  const { error } = await db().rpc('book_private', {
+    p_dancer: dancerId, p_starts_at: at.toISOString(), p_duration: durationMin, p_instructor: instructor, p_focus: focus
+  })
+  if (error) throw error
+}
+
+export async function schedulePrivate(id: string, at: Date) {
+  const { error } = await db().rpc('schedule_private', { p_id: id, p_starts_at: at.toISOString() })
+  if (error) throw error
+}
+
+export async function setPrivateStatus(id: string, status: 'done' | 'cancelled') {
+  const { error } = await db().rpc('set_private_status', { p_id: id, p_status: status })
+  if (error) throw error
+}
+
+/** Everything that puts a private on someone's calendar: booked privates and scheduled make-ups. */
+export interface CalPrivate { id: string; starts_at: string; duration_min: number; instructor: Instructor; dancer: string; makeup: boolean }
+
+export async function listCalendarPrivates(): Promise<CalPrivate[]> {
+  const [lessons, makeups] = await Promise.all([
+    db().from('private_lessons').select('id,starts_at,duration_min,instructor,dancers(full_name)').in('status', ['scheduled', 'done']).not('starts_at', 'is', null),
+    db().from('missed_classes').select('id,private_at,instructor,dancers(full_name)').in('private_status', ['scheduled', 'done']).not('private_at', 'is', null)
+  ])
+  if (lessons.error) throw lessons.error
+  if (makeups.error) throw makeups.error
+  type L = { id: string; starts_at: string; duration_min: number; instructor: Instructor; dancers: { full_name: string } | null }
+  type M = { id: string; private_at: string; instructor: Instructor | null; dancers: { full_name: string } | null }
+  return [
+    ...((lessons.data ?? []) as unknown as L[]).map((l) => ({ id: l.id, starts_at: l.starts_at, duration_min: l.duration_min, instructor: l.instructor, dancer: l.dancers?.full_name ?? '', makeup: false })),
+    ...((makeups.data ?? []) as unknown as M[]).map((m) => ({ id: m.id, starts_at: m.private_at, duration_min: 60, instructor: m.instructor ?? 'either', dancer: m.dancers?.full_name ?? '', makeup: true }))
+  ].sort((a, b) => a.starts_at.localeCompare(b.starts_at))
 }

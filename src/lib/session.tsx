@@ -10,6 +10,8 @@ interface SessionState {
   roles: Role[]
   /** The role whose tabs to show. Roles are read from the server, never chosen by the client. */
   primaryRole: Role | null
+  /** Private students get the privates portal; staff are never private students. */
+  isPrivate: boolean
   /** Set when the account couldn't be loaded. Never treat that as "no profile". */
   loadError: string | null
   refresh: () => Promise<void>
@@ -26,12 +28,14 @@ function devPreview(): { profile: Profile; roles: Role[] } | null {
   const p = new URLSearchParams(location.search).get('preview') ?? sessionStorage.getItem('preview')
   if (!p) return null
   sessionStorage.setItem('preview', p)
-  const role = (['owner', 'coach', 'dancer', 'parent', 'pending'].includes(p) ? p : 'dancer') as Role | 'pending'
+  const priv = p.startsWith('private')
+  const role = (priv ? 'dancer' : ['owner', 'coach', 'dancer', 'parent', 'pending'].includes(p) ? p : 'dancer') as Role | 'pending'
   const pending = role === 'pending'
   return {
     profile: {
       id: 'preview', email: 'preview@example.com', full_name: 'Preview Member', phone: null,
-      account_type: role === 'parent' ? 'parent' : 'dancer', status: pending ? 'pending' : 'approved', avatar_path: null
+      account_type: role === 'parent' ? 'parent' : 'dancer', status: pending ? 'pending' : 'approved', avatar_path: null,
+      member_type: priv ? 'private' : 'team'
     },
     roles: pending ? [] : [role as Role]
   }
@@ -55,7 +59,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     setLoadError(null)
     const [{ data: p, error: pe }, { data: r, error: re }] = await Promise.all([
-      supabase.from('profiles').select('id,email,full_name,phone,account_type,status,avatar_path').eq('id', s.user.id).maybeSingle(),
+      // '*' so the app keeps working if a newer column's migration hasn't run yet.
+      supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle(),
       supabase.from('user_roles').select('role').eq('user_id', s.user.id)
     ])
     if (pe || re) {
@@ -77,8 +82,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const primaryRole = ROLE_ORDER.find((r) => roles.includes(r)) ?? null
 
+  const isPrivate = profile?.member_type === 'private' && (primaryRole === 'dancer' || primaryRole === 'parent' || primaryRole === null)
+
   const value: SessionState = {
-    loading, session, profile, roles, primaryRole, loadError,
+    loading, session, profile, roles, primaryRole, isPrivate, loadError,
     refresh: () => load(session),
     signOut: async () => {
       sessionStorage.removeItem('preview')
