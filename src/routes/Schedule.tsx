@@ -106,6 +106,10 @@ function chipName(name: string) {
   const n = name.split(':')[0].replace(/\s*(performance\s+)?team$/i, '').trim()
   return n || name
 }
+/** Phone label: long single words shortened ("Bachata" -> "Bach."), can wrap onto two lines. */
+function tinyName(name: string) {
+  return chipName(name).split(/\s+/).map((w) => (w.length > 5 ? `${w.slice(0, 4)}.` : w)).join(' ')
+}
 function shortTime(t: string) {
   const [h, m] = t.split(':').map(Number)
   const h12 = h % 12 || 12
@@ -163,11 +167,11 @@ function MonthView({ sessions, events }: { sessions: WeeklySession[]; events: Ca
             const dayEvents = events.filter((e) => eventOnDay(e, key))
             const daySessions = sessionsOnDay(sessions, d)
             const chips = [
-              ...dayEvents.map((e) => ({ id: e.id, cls: 'ev', label: chipName(e.title), time: e.start_time, full: e.title })),
+              ...dayEvents.map((e) => ({ id: e.id, cls: 'ev', label: chipName(e.title), tiny: tinyName(e.title), time: e.start_time, full: e.title })),
               ...daySessions.map((s) => ({
                 id: s.id,
                 cls: `ss${isOther(s) ? ' ot' : mineSet && s.team_id ? ' own' : ''}${s.tentative ? ' tent' : ''}`,
-                label: chipName(s.teams?.name ?? s.title), time: s.start_time, full: s.teams?.name ?? s.title
+                label: chipName(s.teams?.name ?? s.title), tiny: tinyName(s.teams?.name ?? s.title), time: s.start_time, full: s.teams?.name ?? s.title
               }))
             ]
             const n = chips.length
@@ -179,7 +183,8 @@ function MonthView({ sessions, events }: { sessions: WeeklySession[]; events: Ca
                 <span className="cal-num">{d.getDate()}</span>
                 {chips.map((c, j) => (
                   <span key={c.id} className={`chip ${c.cls} c${j}`} aria-hidden="true">
-                    {c.time && <b className="chip-time">{shortTime(c.time)} </b>}{c.label}
+                    <span className="chip-wide">{c.time && <b className="chip-time">{shortTime(c.time)} </b>}{c.label}</span>
+                    <span className="chip-tiny">{c.tiny}</span>
                   </span>
                 ))}
                 {n > 2 && <span className="chip-more narrow" aria-hidden="true">+{n - 2}</span>}

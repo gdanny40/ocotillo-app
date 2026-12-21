@@ -287,11 +287,11 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 .card.teaser { border-style: dashed; border-color: var(--gold); background: linear-gradient(135deg, #fbf6ec, #f3e7d6); }
 
 /* Month grid with names in the cells */
-.month-card { padding-left: 8px; padding-right: 8px; }
+.month-card { padding-left: 6px; padding-right: 6px; }
 .cal-grid { gap: 2px; }
-.cal-blank { min-height: 64px; }
+.cal-blank { min-height: 72px; }
 .cal-day {
-  min-height: 64px; min-width: 0; border-radius: 8px; border: 1px solid #ebe2d4; background: #fbf7f1;
+  min-height: 72px; min-width: 0; border-radius: 8px; border: 1px solid #ebe2d4; background: #fbf7f1;
   display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px;
   font: 500 13px var(--font-body); color: var(--ink); cursor: pointer; padding: 3px; text-align: left; overflow: hidden;
 }
@@ -302,21 +302,27 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 .cal-num { align-self: flex-start; font-size: 12px; font-weight: 700; line-height: 18px; min-width: 18px; padding: 0 4px; border-radius: 99px; }
 .chip {
   display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  font: 600 10px/1.35 var(--font-body); padding: 1px 4px; border-radius: 4px;
+  font: 600 9px/1.35 var(--font-body); padding: 1px 2px 1px 3px; border-radius: 4px;
   background: #efe3c9; color: #5a4520; border-left: 3px solid var(--gold);
 }
 .chip.ev { background: var(--bloom); color: #fff; border-left-color: #7d1f2a; }
 .chip.own { background: var(--oxblood); color: var(--champagne); border-left-color: var(--gold); }
 .chip.ot { background: #ece7df; color: #8a7f70; border-left-color: #cbbfae; }
 .chip.tent { border-left-style: dashed; opacity: .85; }
-.chip-time { font-weight: 500; display: none; }
+.chip-time { font-weight: 500; }
+.chip-wide { display: none; }
+.chip-tiny {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  white-space: normal; overflow-wrap: anywhere; line-height: 1.15;
+}
 .chip-more { font: 700 10px var(--font-body); color: var(--muted); padding-left: 3px; }
 .chip.c2, .chip.c3, .chip.c4, .chip.c5, .chip.c6, .chip.c7 { display: none; }
 .chip-more.wide { display: none; }
 @media (min-width: 560px) {
   .cal-day, .cal-blank { min-height: 92px; }
   .chip { font-size: 11px; padding: 2px 5px; }
-  .chip-time { display: inline; }
+  .chip-wide { display: inline; }
+  .chip-tiny { display: none; }
   .chip.c2 { display: block; }
   .chip-more.narrow { display: none; }
   .chip-more.wide { display: block; }
