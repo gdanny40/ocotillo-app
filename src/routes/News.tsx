@@ -8,6 +8,7 @@ import {
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
 import { LoadState } from '../components/State'
+import { RichText } from '../components/RichText'
 
 export function Flyer({ path, alt }: { path: string; alt: string }) {
   const [url, setUrl] = useState<string | null>(null)
@@ -37,7 +38,7 @@ export function AnnouncementCard({ a, owner, onChange }: { a: Announcement; owne
         {postedAgo(a.created_at)}{a.teams?.name ? ` · ${a.teams.name}` : ''}
       </p>
       <h3>{a.title}</h3>
-      {a.body && <p className="post-body">{a.body}</p>}
+      {a.body && <RichText text={a.body} />}
       {a.flyer_path && <Flyer path={a.flyer_path} alt={a.title} />}
       {a.events && (
         <Link className="event-chip" to="/app/schedule">

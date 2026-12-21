@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState, type FormEvent } from 'react'
 import { listApprovedDancers, listTeams, type DancerLite } from '../lib/api'
 import { Flyer } from './News'
+import { RichText } from '../components/RichText'
 import {
   dayKey, deleteEvent, deleteWeekly, eventOnDay, fmtEventDates, fmtTime, fmtTimeRange, KIND_LABEL, listEvents, listWeekly,
   calendarFeedUrls, googleEventUrl, listEventAudience, myCalendarToken, saveEvent, saveWeekly, sessionsOnDay, WEEKDAYS, type AudienceRow,
@@ -176,7 +177,7 @@ function EventSummary({ e, owner, audience, onEdit, onDelete }: { e: CalEvent; o
       </div>
       {owner && <div className="muted" style={{ fontSize: 12 }}>For: {who.length ? who.join(', ') : 'Everyone'}</div>}
       {e.location && <div className="muted">{e.location}</div>}
-      {e.details && <p className="post-body" style={{ margin: '6px 0 0' }}>{e.details}</p>}
+      {e.details && <RichText text={e.details} />}
       {e.link_url && <a href={e.link_url} target="_blank" rel="noreferrer" className="link" style={{ paddingLeft: 0 }}>Event website</a>}
       {e.starts_on && (
         <a href={googleEventUrl(e)!} target="_blank" rel="noreferrer" className="link" style={{ paddingLeft: e.link_url ? 6 : 0 }}>Add to Google Calendar</a>
@@ -323,7 +324,8 @@ function EventForm({ initial, id, teams, dancers, audience, onDone }: {
       <label htmlFor="ev-loc">Where (optional)</label>
       <input id="ev-loc" maxLength={200} placeholder="Albuquerque, NM" value={f.location ?? ''} onChange={(e) => set('location', e.target.value)} />
       <label htmlFor="ev-details">Details (optional)</label>
-      <textarea id="ev-details" rows={3} maxLength={4000} value={f.details ?? ''} onChange={(e) => set('details', e.target.value)} />
+      <textarea id="ev-details" rows={6} maxLength={4000} value={f.details ?? ''} onChange={(e) => set('details', e.target.value)} />
+      <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>Tip: start a line with “## ” for a section people can tap open, and “- ” for a bullet.</p>
       <label htmlFor="ev-link">Website link (optional)</label>
       <input id="ev-link" type="url" placeholder="https://" value={f.link_url ?? ''} onChange={(e) => set('link_url', e.target.value)} />
       <label htmlFor="ev-flyer">Flyer image (optional)</label>

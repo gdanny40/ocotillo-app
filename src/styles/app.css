@@ -280,3 +280,13 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 .slot-actions { display: flex; flex-wrap: wrap; gap: 2px; margin-left: -6px; }
 .skip-form { display: flex; gap: 8px; margin-top: 6px; }
 .add-time { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff8; }
+.rich { margin-top: 6px; line-height: 1.5; }
+.rich p { margin: 6px 0; white-space: pre-wrap; }
+.rich ul { margin: 4px 0 6px; padding-left: 18px; }
+.rich li { margin: 2px 0; }
+.rich details { border-top: 1px solid var(--line); padding: 2px 0; }
+.rich details:last-child { border-bottom: 1px solid var(--line); }
+.rich summary { cursor: pointer; padding: 10px 0; font-weight: 600; color: var(--oxblood); list-style: none; display: flex; justify-content: space-between; }
+.rich summary::-webkit-details-marker { display: none; }
+.rich summary::after { content: '+'; color: var(--gold); font-weight: 700; }
+.rich details[open] summary::after { content: '–'; }
