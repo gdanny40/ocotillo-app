@@ -44,8 +44,14 @@ export interface WeeklySession {
   team_id: string | null
   active_from: string | null
   active_until: string | null
+  tentative: boolean
+  /** Dates with no class (holiday, moved, cancelled). */
+  class_cancellations?: { class_date: string }[]
   teams?: { name: string } | null
 }
+
+/** A one-off practice: its season starts and ends the same day. */
+export const isOneOff = (s: Pick<WeeklySession, 'active_from' | 'active_until'>) => !!s.active_from && s.active_from === s.active_until
 
 export interface Announcement {
   id: string
@@ -227,14 +233,14 @@ export async function deleteEvent(e: Pick<CalEvent, 'id' | 'flyer_path'>) {
 export async function listWeekly() {
   const { data, error } = await db()
     .from('weekly_sessions')
-    .select('id,title,weekday,start_time,end_time,location,team_id,active_from,active_until,teams(name)')
+    .select('id,title,weekday,start_time,end_time,location,team_id,active_from,active_until,tentative,class_cancellations(class_date),teams(name)')
     .order('weekday')
     .order('start_time')
   if (error) throw error
   return (data ?? []) as unknown as WeeklySession[]
 }
 
-export type WeeklyInput = Omit<WeeklySession, 'id' | 'teams'>
+export type WeeklyInput = Omit<WeeklySession, 'id' | 'teams' | 'class_cancellations' | 'tentative'> & { tentative?: boolean }
 
 export async function saveWeekly(input: WeeklyInput) {
   const { error } = await db().from('weekly_sessions').insert({
@@ -247,6 +253,27 @@ export async function saveWeekly(input: WeeklyInput) {
 export async function setWeeklyTeam(id: string, teamId: string | null) {
   const { error } = await db().from('weekly_sessions').update({ team_id: teamId, updated_at: new Date().toISOString() }).eq('id', id)
   if (error) throw error
+}
+
+export async function updateWeekly(id: string, patch: Partial<Pick<WeeklySession, 'active_from' | 'active_until' | 'tentative'>>) {
+  const { error } = await db().from('weekly_sessions').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id)
+  if (error) throw error
+}
+
+/** Skip (or un-skip) one date of a practice. Uses the same list as Attendance, so nobody is marked absent. */
+export async function setDateSkipped(sessionId: string, date: string, skipped: boolean) {
+  const { error } = await db().rpc('set_class_cancelled', { p_session: sessionId, p_date: date, p_cancelled: skipped })
+  if (error) throw error
+}
+
+/** The date `weeks` weeks after `date` (YYYY-MM-DD). */
+export function addWeeks(date: string, weeks: number) {
+  const d = parseDay(date); d.setDate(d.getDate() + 7 * weeks); return dayKey(d)
+}
+
+/** "Jan 4" style label for a YYYY-MM-DD date. */
+export function shortDay(date: string) {
+  return parseDay(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 export async function deleteWeekly(id: string) {
@@ -302,7 +329,8 @@ export function sessionsOnDay(list: WeeklySession[], d: Date) {
   const key = dayKey(d)
   return list.filter((s) => s.weekday === d.getDay()
     && (!s.active_from || key >= s.active_from)
-    && (!s.active_until || key <= s.active_until))
+    && (!s.active_until || key <= s.active_until)
+    && !(s.class_cancellations ?? []).some((c) => c.class_date === key))
 }
 
 // ---------- Calendar apps ----------

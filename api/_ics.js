@@ -73,11 +73,15 @@ export function buildIcs(feed, { now = new Date(), host = 'ocotillodanceco.com',
     while (first.getUTCDay() !== s.weekday) first = addDays(first, 1)
     const start = hhmmss(s.start_time)
     const end = hhmmss(s.end_time ?? plusMinutes(s.start_time, 60))
-    let rule = `RRULE:FREQ=WEEKLY;BYDAY=${DAYS[s.weekday]}`
-    if (s.active_until) rule += `;UNTIL=${fmtDate(addDays(parseDate(s.active_until), 1))}T000000Z`
+    const once = s.active_from && s.active_from === s.active_until
+    // UNTIL is in UTC: noon the next day covers the last class in any US time zone,
+    // and is still days before the following week's class.
+    let rule = once ? null : `RRULE:FREQ=WEEKLY;BYDAY=${DAYS[s.weekday]}`
+    if (rule && s.active_until) rule += `;UNTIL=${fmtDate(addDays(parseDate(s.active_until), 1))}T120000Z`
     L.push('BEGIN:VEVENT', `UID:class-${s.id}@${host}`, `DTSTAMP:${dtstamp}`,
       `DTSTART;TZID=${tz}:${fmtDate(first)}T${start}`, `DTEND;TZID=${tz}:${fmtDate(first)}T${end}`,
-      rule, `SUMMARY:${esc(s.title)}`)
+      ...(rule ? [rule] : []), `SUMMARY:${esc((s.tentative ? '(Tentative) ' : '') + s.title)}`)
+    if (s.tentative) L.push('STATUS:TENTATIVE')
     if (s.location) L.push(`LOCATION:${esc(s.location)}`)
     const ex = (s.cancelled ?? []).map((d) => `${fmtDate(parseDate(d))}T${start}`)
     if (ex.length) L.push(`EXDATE;TZID=${tz}:${ex.join(',')}`)
