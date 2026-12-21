@@ -64,6 +64,8 @@ export interface RosterRow {
 export interface LeaderRow {
   dancer_id: string
   full_name: string
+  /** Only adults with their own login can have one. */
+  avatar_path: string | null
   dance_role: DanceRole | null
   team_names: string | null
   points: number
@@ -163,6 +165,13 @@ export async function dayRoster(date: string) {
 export async function setAttendance(dancerId: string, sessionId: string, date: string, status: AttendanceStatus | null) {
   const { error } = await db().rpc('set_attendance', { p_dancer: dancerId, p_session: sessionId, p_date: date, p_status: status })
   if (error) throw error
+}
+
+/** Marks every team member who didn't check in to this class date as excused. Returns how many. */
+export async function excuseClass(sessionId: string, date: string) {
+  const { data, error } = await db().rpc('excuse_class', { p_session: sessionId, p_date: date })
+  if (error) throw error
+  return (data ?? 0) as number
 }
 
 export async function approveCheckin(attendanceId: string) {

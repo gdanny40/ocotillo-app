@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  approveCheckin, AWARD_DEFAULT, AWARD_LABEL, awardPoints, dayRoster, leaderboard, localDay, setAttendance, setClassCancelled,
+  approveCheckin, AWARD_DEFAULT, excuseClass, AWARD_LABEL, awardPoints, dayRoster, leaderboard, localDay, setAttendance, setClassCancelled,
   STATUS_LABEL, type AttendanceStatus, type AwardCategory, type RosterRow
 } from '../../lib/points'
 import { fmtTime, parseDay } from '../../lib/news'
@@ -135,7 +135,14 @@ function SessionCard({ s, day, people, run }: { s: RosterRow; day: string; peopl
               </span>
             </div>
           ))}
-          <button className="link" style={{ paddingLeft: 0, marginTop: 6 }} onClick={() => run(() => setClassCancelled(s.session_id, day, true))}>No class this day (holiday or cancelled)</button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
+            {s.team_name && (counts.none ?? 0) > 0 && (
+              <button className="link" style={{ paddingLeft: 0 }} onClick={() => run(async () => { await excuseClass(s.session_id, day) })}>
+                Excuse everyone not here ({counts.none})
+              </button>
+            )}
+            <button className="link" style={{ paddingLeft: 0 }} onClick={() => run(() => setClassCancelled(s.session_id, day, true))}>No class this day (holiday or cancelled)</button>
+          </div>
         </>
       )}
     </div>

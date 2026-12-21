@@ -46,3 +46,8 @@
 - **Birthdays:** adult dancers give theirs at signup (also enforces 18+ server-side); existing members are asked on the team agreement.
 - **Timing (Danny):** check-in opens 15 minutes before class; a scan more than 2 minutes after start is late (Danny chose a 2-minute buffer). Both
   editable under Leaders > Rules. Recommended display: a tablet or laptop at the door, not Danny's phone.
+- **Leaderboard photos (Danny, 2026-12-20):** rows show profile photos. Approved members can now see each other's
+  photos (avatars bucket read policy, migration 0018). Under-18 dancers have no login, so always initials.
+- **Private students are off the leaderboard** (`profiles.member_type = 'private'`, own login or the parent's).
+- **Points start 2026-12-21:** the first schedule load marked everyone absent for the Dec 20 practice, before
+  check-in was used. Attendance now has "Excuse everyone not here" per class for the same situation later.
