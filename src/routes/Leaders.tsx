@@ -10,6 +10,7 @@ import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
 import { LoadState } from '../components/State'
 import { LevelBadge, LevelIcon } from '../components/LevelBadge'
+import { Avatar } from '../components/Avatar'
 
 type Filter = 'all' | 'lead' | 'follow'
 const ROLE_LABEL: Record<DanceRole, string> = { lead: 'Lead', follow: 'Follow', both: 'Both' }
@@ -189,6 +190,7 @@ export function Leaders() {
           <div className={`lb-row${r.is_mine && !staff ? ' me' : ''}`}>
             <span className="lb-rank">{filter === 'all' || !staff ? r.rank : i + 1}</span>
             <LevelBadge points={r.points} size="sm" />
+            <Avatar path={r.avatar_path} name={r.full_name} size={36} />
             <span className="lb-name">
               {r.full_name}
               {r.dance_role === 'both'

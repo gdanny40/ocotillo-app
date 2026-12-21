@@ -77,6 +77,8 @@ export interface LeaderRow {
   review: number | null
   bonus: number | null
   is_mine: boolean
+  /** Photo for adults with their own login. Kids have none (initials). */
+  avatar_path?: string | null
 }
 
 export interface HistoryRow {

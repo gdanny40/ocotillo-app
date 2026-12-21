@@ -22,6 +22,7 @@ import { TeamAgreement } from './routes/onboarding/TeamAgreement'
 import { MissedClass } from './routes/MissedClass'
 import { OwnerPrivates } from './routes/owner/Privates'
 import { WelcomeSplash } from './components/WelcomeSplash'
+import { Conversation, Messages } from './routes/Messages'
 
 function TeamsRoute() {
   const { primaryRole } = useSession()
@@ -61,6 +62,8 @@ export function App() {
         <Route path="missed" element={<MissedClass />} />
         <Route path="privates" element={<OwnerPrivates />} />
         <Route path="profile" element={<Profile />} />
+        <Route path="messages" element={<Messages />} />
+        <Route path="messages/:id" element={<Conversation />} />
         <Route path="checkin" element={<CheckIn />} />
         <Route path="leaders" element={<Leaders />} />
         <Route path="checkin-screen" element={<StaffOnly><CheckinScreen /></StaffOnly>} />
