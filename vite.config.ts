@@ -7,6 +7,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Registered in src/main.tsx so a new deploy reloads open copies of the app.
+      injectRegister: false,
       includeAssets: ['brand/*.svg', 'icons/*.png', 'icons/*.svg'],
       manifest: {
         name: 'Ocotillo Dance Company',
