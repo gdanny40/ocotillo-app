@@ -53,8 +53,10 @@ export function SignupDetails() {
       })
       await refresh()
       nav('/pending', { replace: true })
-    } catch {
-      setError('Something went wrong saving your signup. Please try again.')
+    } catch (e) {
+      // Show the server's reason (e.g. "add your birthday") so a problem can be fixed, not just retried.
+      const why = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : ''
+      setError(`Something went wrong saving your signup${why ? `: ${why}` : ''}. Please try again.`)
     } finally {
       setBusy(false)
     }
