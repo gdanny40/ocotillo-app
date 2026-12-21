@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { addToTeam, createTeam, listApprovedDancers, listTeams, removeFromTeam, setCaptain, type TeamRow } from '../../lib/api'
+import { addToTeam, createTeam, listApprovedDancers, listTeams, removeFromTeam, setCaptain, updateTeam, type TeamRow } from '../../lib/api'
 import { useLoad } from '../../lib/useLoad'
 import { useSession } from '../../lib/session'
 import { LoadState } from '../../components/State'
@@ -254,8 +254,17 @@ export function OwnerTeams() {
         const unassigned = (weekly.data ?? []).filter((w) => !w.team_id)
         return (
           <div className="card" key={t.id}>
-            <h3>{t.name}</h3>
+            <h3>{t.name}{t.coming_soon && <span className="pill pending" style={{ marginLeft: 8, verticalAlign: 'middle' }}>Coming soon</span>}</h3>
             {t.style && <p className="muted" style={{ marginTop: 0 }}>{t.style}</p>}
+            {t.coming_soon && (
+              <>
+                {t.teaser && <p style={{ margin: '0 0 6px' }}>{t.teaser}</p>}
+                <p className="muted" style={{ fontSize: 13, margin: 0 }}>Members see this as a teaser card on their Teams page.</p>
+              </>
+            )}
+            <button className="link" style={{ paddingLeft: 0 }} onClick={() => run(() => updateTeam(t.id, { coming_soon: !t.coming_soon }))}>
+              {t.coming_soon ? 'Launch this team (remove “coming soon”)' : 'Show as “coming soon”'}
+            </button>
             <p className="eyebrow" style={{ marginTop: 10 }}>{members.length} dancer{members.length === 1 ? '' : 's'}</p>
             {members.map((m) => (
               <div key={m.id} className="row">

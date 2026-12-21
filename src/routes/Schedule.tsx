@@ -1,10 +1,10 @@
 import { createContext, useContext, useMemo, useState, type FormEvent } from 'react'
-import { listApprovedDancers, listTeams, type DancerLite } from '../lib/api'
+import { listApprovedDancers, listTeams, myTeamIds, type DancerLite } from '../lib/api'
 import { Flyer } from './News'
 import { RichText } from '../components/RichText'
 import {
   dayKey, deleteEvent, deleteWeekly, eventOnDay, fmtEventDates, fmtTime, fmtTimeRange, KIND_LABEL, listEvents, listWeekly,
-  calendarFeedUrls, googleEventUrl, listEventAudience, myCalendarToken, saveEvent, saveWeekly, sessionsOnDay, WEEKDAYS, type AudienceRow,
+  calendarFeedUrls, countdownLabel, daysUntil, googleEventUrl, listEventAudience, myCalendarToken, saveEvent, saveWeekly, sessionsOnDay, WEEKDAYS, type AudienceRow,
   type CalEvent, type EventInput, type EventKind, type WeeklySession
 } from '../lib/news'
 import { useLoad } from '../lib/useLoad'
@@ -15,6 +15,12 @@ import { listAttendanceMarks, localDay, type AttendanceMark } from '../lib/point
 
 // Check-ins shown on the calendar: key `${sessionId}|${YYYY-MM-DD}`.
 const MarksCtx = createContext<{ marks: Map<string, AttendanceMark[]>; staff: boolean }>({ marks: new Map(), staff: false })
+// The viewer's own teams, highlighted on the calendar. null = don't highlight (Danny sees everything plain).
+const MineCtx = createContext<Set<string> | null>(null)
+function useIsOther() {
+  const mine = useContext(MineCtx)
+  return (s: WeeklySession) => !!mine && !!s.team_id && !mine.has(s.team_id)
+}
 
 function MarkPill({ s, date }: { s: WeeklySession; date: Date }) {
   const { marks, staff } = useContext(MarksCtx)
@@ -34,10 +40,13 @@ function today() { const t = new Date(); return new Date(t.getFullYear(), t.getM
 
 // ---------- Shared item rows ----------
 function SessionRow({ s, date }: { s: WeeklySession; date: Date }) {
+  const mine = useContext(MineCtx)
+  const other = useIsOther()(s)
+  const own = !!mine && !!s.team_id && mine.has(s.team_id)
   return (
-    <div className="cal-item session">
+    <div className={`cal-item session${other ? ' other' : ''}${own ? ' mine' : ''}`}>
       <span className="cal-time">{fmtTimeRange(s.start_time, s.end_time)}</span>
-      <span><strong>{s.title}</strong>{s.tentative && <span className="pill pending" style={{ marginLeft: 6 }}>Tentative</span>}{s.teams?.name && s.teams.name !== s.title ? ` · ${s.teams.name}` : ''}{s.location ? <span className="muted"> · {s.location}</span> : null}<MarkPill s={s} date={date} /></span>
+      <span><strong>{s.title}</strong>{s.tentative && <span className="pill pending" style={{ marginLeft: 6 }}>Tentative</span>}{s.teams?.name && s.teams.name !== s.title ? ` · ${s.teams.name}` : ''}{s.location ? <span className="muted"> · {s.location}</span> : null}{own && <span className="pill captain" style={{ marginLeft: 6 }}>Your team</span>}<MarkPill s={s} date={date} /></span>
     </div>
   )
 }
@@ -93,6 +102,8 @@ function WeekView({ sessions, events }: { sessions: WeeklySession[]; events: Cal
 
 // ---------- Month ----------
 function MonthView({ sessions, events }: { sessions: WeeklySession[]; events: CalEvent[] }) {
+  const isOther = useIsOther()
+  const mineSet = useContext(MineCtx)
   const t = today()
   const [month, setMonth] = useState(new Date(t.getFullYear(), t.getMonth(), 1))
   const [picked, setPicked] = useState<Date>(t)
@@ -130,7 +141,10 @@ function MonthView({ sessions, events }: { sessions: WeeklySession[]; events: Ca
             if (!d) return <div key={i} />
             const key = dayKey(d)
             const hasEvent = monthEvents.some((e) => eventOnDay(e, key))
-            const hasSession = sessionsOnDay(sessions, d).length > 0
+            const daySessions = sessionsOnDay(sessions, d)
+            const hasSession = daySessions.length > 0
+            const hasOwn = daySessions.some((x) => !isOther(x))
+            const hasOther = daySessions.some((x) => isOther(x))
             const isToday = key === dayKey(t)
             const isPicked = key === dayKey(picked)
             return (
@@ -141,13 +155,14 @@ function MonthView({ sessions, events }: { sessions: WeeklySession[]; events: Ca
                 <span>{d.getDate()}</span>
                 <span className="dots" aria-hidden="true">
                   {hasEvent && <i className="dot ev" />}
-                  {hasSession && <i className="dot ss" />}
+                  {hasOwn && <i className="dot ss" />}
+                  {hasOther && <i className="dot ot" />}
                 </span>
               </button>
             )
           })}
         </div>
-        <p className="muted cal-legend"><i className="dot ev" /> Event <i className="dot ss" style={{ marginLeft: 12 }} /> Class / practice</p>
+        <p className="muted cal-legend"><i className="dot ev" /> Event <i className="dot ss" style={{ marginLeft: 12 }} /> {mineSet ? 'Your classes' : 'Class / practice'}{mineSet && <><i className="dot ot" style={{ marginLeft: 12 }} /> Other teams</>}</p>
       </div>
       {hasItems(picked, sessions, events) && (
         <div className="card day">
@@ -171,6 +186,7 @@ function EventSummary({ e, owner, audience, onEdit, onDelete }: { e: CalEvent; o
   return (
     <div className="ev-sum">
       <div className="ev-date">{fmtEventDates(e)}{e.start_time ? ` · ${fmtTime(e.start_time)}` : ''}</div>
+      {e.countdown && daysUntil(e) !== null && <div className="countdown">{countdownLabel(daysUntil(e)!)}</div>}
       <div>
         <strong>{e.title}</strong>
         {e.status === 'considering' && <span className="pill pending" style={{ marginLeft: 6 }}>Considering</span>}
@@ -261,7 +277,7 @@ function CalendarSync() {
 // ---------- Owner forms ----------
 const blankEvent: EventInput = {
   title: '', kind: 'event', status: 'going', starts_on: null, ends_on: null, start_time: null,
-  location: null, details: null, link_url: null, team_id: null, flyer_path: null
+  location: null, details: null, link_url: null, team_id: null, flyer_path: null, countdown: false
 }
 
 function EventForm({ initial, id, teams, dancers, audience, onDone }: {
@@ -328,6 +344,7 @@ function EventForm({ initial, id, teams, dancers, audience, onDone }: {
       <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>Tip: start a line with “## ” for a section people can tap open, and “- ” for a bullet.</p>
       <label htmlFor="ev-link">Website link (optional)</label>
       <input id="ev-link" type="url" placeholder="https://" value={f.link_url ?? ''} onChange={(e) => set('link_url', e.target.value)} />
+      <label className="check"><input type="checkbox" checked={f.countdown} onChange={(e) => set('countdown', e.target.checked)} /> Show a countdown (“42 days to go”) on Home</label>
       <label htmlFor="ev-flyer">Flyer image (optional)</label>
       {f.flyer_path && flyer === undefined ? (
         <div className="row" style={{ borderTop: 0 }}>
@@ -436,6 +453,8 @@ export function Schedule() {
   const owner = primaryRole === 'owner'
   const events = useLoad(listEvents)
   const weekly = useLoad(listWeekly)
+  const myTeams = useLoad(async () => (owner ? [] : myTeamIds()), [owner])
+  const [justMine, setJustMine] = useState(false)
   const teams = useLoad(async () => (owner ? listTeams() : []), [owner])
   const dancers = useLoad(async () => (owner ? listApprovedDancers() : []), [owner])
   const audience = useLoad(async () => (owner ? listEventAudience() : []), [owner])
@@ -467,7 +486,10 @@ export function Schedule() {
   const loading = events.loading || weekly.loading
   const error = events.error ?? weekly.error
   const ev = events.data ?? []
-  const ss = weekly.data ?? []
+  // Members see every team's classes; theirs are highlighted, and they can narrow to just theirs.
+  const mineSet = !owner && (myTeams.data?.length ?? 0) > 0 ? new Set(myTeams.data!) : null
+  const allSessions = weekly.data ?? []
+  const ss = justMine && mineSet ? allSessions.filter((x) => !x.team_id || mineSet.has(x.team_id)) : allSessions
 
   return (
     <>
@@ -480,6 +502,13 @@ export function Schedule() {
           </button>
         ))}
       </div>
+
+      {mineSet && view !== 'events' && (
+        <div className="seg seg-sm" role="radiogroup" aria-label="Which classes">
+          <button role="radio" aria-checked={!justMine} aria-selected={!justMine} onClick={() => setJustMine(false)}>All teams</button>
+          <button role="radio" aria-checked={justMine} aria-selected={justMine} onClick={() => setJustMine(true)}>Just my team{mineSet.size > 1 ? 's' : ''}</button>
+        </div>
+      )}
 
       {owner && !editing && (
         <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
@@ -497,6 +526,7 @@ export function Schedule() {
 
       <LoadState loading={loading} error={error} empty={false} emptyText="" />
       {!loading && !error && (
+        <MineCtx.Provider value={mineSet}>
         <MarksCtx.Provider value={{ marks: marks ?? new Map(), staff }}>
           {view === 'week' && <WeekView sessions={ss} events={ev} />}
           {view === 'month' && <MonthView sessions={ss} events={ev} />}
@@ -511,6 +541,7 @@ export function Schedule() {
           )}
           {view !== 'month' && isConfigured && <CalendarSync />}
         </MarksCtx.Provider>
+        </MineCtx.Provider>
       )}
     </>
   )

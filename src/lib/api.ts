@@ -76,16 +76,37 @@ export interface TeamRow {
   id: string
   name: string
   style: string | null
+  coming_soon: boolean
+  teaser: string | null
   team_memberships: { is_captain: boolean; dancers: DancerLite | null }[]
 }
 
 export async function listTeams() {
   const { data, error } = await db()
     .from('teams')
-    .select('id,name,style,team_memberships(is_captain,dancers(id,full_name))')
+    .select('id,name,style,coming_soon,teaser,team_memberships(is_captain,dancers(id,full_name))')
     .order('name')
   if (error) throw error
   return (data ?? []) as unknown as TeamRow[]
+}
+
+export async function updateTeam(id: string, patch: { coming_soon?: boolean; teaser?: string | null }) {
+  const { error } = await db().from('teams').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id)
+  if (error) throw error
+}
+
+/** Teams the signed-in member (or their kids) are on. Rosters are private, so RLS returns only those. */
+export async function myTeamIds() {
+  const { data, error } = await db().from('team_memberships').select('team_id')
+  if (error) throw error
+  return [...new Set((data ?? []).map((r) => r.team_id as string))]
+}
+
+/** Teaser cards: teams announced but not started yet. */
+export async function listComingSoon() {
+  const { data, error } = await db().from('teams').select('id,name,style,teaser').eq('coming_soon', true).order('name')
+  if (error) throw error
+  return (data ?? []) as { id: string; name: string; style: string | null; teaser: string | null }[]
 }
 
 export async function createTeam(name: string, style: string | null) {

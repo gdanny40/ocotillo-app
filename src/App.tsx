@@ -25,7 +25,7 @@ import { WelcomeSplash } from './components/WelcomeSplash'
 
 function TeamsRoute() {
   const { primaryRole } = useSession()
-  return primaryRole === 'owner' ? <OwnerTeams /> : <MyDancers eyebrow="Company" title="Teams" />
+  return primaryRole === 'owner' ? <OwnerTeams /> : <MyDancers eyebrow="Company" title="Teams" showComingSoon />
 }
 
 /** UI gate only; the database functions check the role again. */
