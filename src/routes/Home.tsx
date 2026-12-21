@@ -120,12 +120,13 @@ function OwnerHome() {
 }
 
 function MemberHome() {
-  const { primaryRole } = useSession()
+  const { primaryRole, isPrivate } = useSession()
   const { remaining, required, loading } = useOnboarding()
   const missed = useLoad(() => listMissedClasses({ open: true }))
   const lessons = useLoad(() => listPrivates({ open: true }))
   const now = new Date().toISOString()
   const nextPrivate = (lessons.data ?? []).find((p) => p.status === 'scheduled' && p.starts_at && p.starts_at >= now)
+  const requested = (lessons.data ?? []).filter((p) => p.status === 'requested').length
   const navigate = useNavigate()
   const pendingPrivates = (missed.data ?? []).filter((m) => m.private_status !== 'done')
   const many = new Set(pendingPrivates.map((m) => m.dancer_id)).size > 1
@@ -143,16 +144,17 @@ function MemberHome() {
       {!loading && remaining.length > 0 && (
         <Link to={remaining[0] === 'welcome' ? '/welcome' : '/agreement'} className="card notice" style={linkCard}>
           <span className="pill pending" style={{ float: 'right' }}>{done} of {required.length} done</span>
-          <h3>Finish joining the team</h3>
+          <h3>{isPrivate ? 'Finish joining' : 'Finish joining the team'}</h3>
           <p className="muted" style={{ marginBottom: 0 }}>
-            {remaining[0] === 'welcome'
-              ? 'Read our welcome, mission and values, then sign the team agreement.'
-              : 'Last step: read and sign the team agreement (dues and attendance).'}
+            {remaining[0] !== 'welcome'
+              ? 'Last step: read and sign the team agreement (dues and attendance).'
+              : remaining.includes('team') ? 'Read our welcome, mission and values, then sign the team agreement.'
+              : 'Read our welcome, mission and values.'}
           </p>
         </Link>
       )}
 
-      {primaryRole === 'coach' ? <StaffButtons /> : (
+      {isPrivate ? null : primaryRole === 'coach' ? <StaffButtons /> : (
         <>
           <Link to="/app/checkin" className="btn block" style={{ margin: '12px 0 0' }}>Check in at the studio</Link>
           <MyPoints />
@@ -169,8 +171,17 @@ function MemberHome() {
         </Link>
       )}
 
+      {isPrivate && (
+        <Link to="/app/private" className="card" style={linkCard}>
+          {requested > 0 && <span className="pill pending" style={{ float: 'right' }}>{requested} waiting for approval</span>}
+          <h3>Book a private</h3>
+          <p className="muted" style={{ marginBottom: 0 }}>One-on-one with Danny or Mayra. Booked lessons show on your calendar.</p>
+        </Link>
+      )}
+
       <Highlights />
 
+      {!isPrivate && (<>
       <Link to="/app/missed" className="card" style={linkCard}>
         <h3>I’ll miss a class</h3>
         <p className="muted" style={{ marginBottom: 0 }}>Report an absence and set up your make-up private.</p>
@@ -185,6 +196,7 @@ function MemberHome() {
         <h3>{primaryRole === 'parent' ? 'Your dancers’ teams' : 'Your teams'}</h3>
         <p className="muted">Team placements from Danny show up in Teams.</p>
       </Link>
+      </>)}
     </>
   )
 }

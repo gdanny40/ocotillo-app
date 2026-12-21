@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { AccountType, DancerInput } from './types'
+import type { AccountType, DancerInput, MemberType } from './types'
 
 /**
  * Creates the signed-in user's profile (status pending) and their dancer record(s)
@@ -11,6 +11,7 @@ export async function submitSignup(input: {
   phone: string | null
   dancers: DancerInput[]
   birthdate?: string | null
+  memberType: MemberType
 }) {
   if (!supabase) throw new Error('Supabase is not configured yet.')
   const { error } = await supabase.rpc('submit_signup', {
@@ -20,6 +21,18 @@ export async function submitSignup(input: {
     p_dancers: input.dancers,
     p_birthdate: input.birthdate ?? null
   })
+  if (error) throw error
+  // Team is the default, so only a private student needs the extra call. If it fails the
+  // signup is still saved, and Danny can set the type when he approves.
+  if (input.memberType !== 'team') {
+    const uid = (await supabase.auth.getUser()).data.user?.id
+    if (uid) await setMemberType(uid, input.memberType).catch(() => undefined)
+  }
+}
+
+/** Owner: any member. Member: only themselves, while their signup is pending. */
+export async function setMemberType(profileId: string, type: MemberType) {
+  const { error } = await db().rpc('set_member_type', { p_profile: profileId, p_type: type })
   if (error) throw error
 }
 
@@ -32,6 +45,8 @@ export interface SignupRow {
   account_type: 'dancer' | 'parent'
   status: 'pending' | 'approved' | 'rejected'
   avatar_path: string | null
+  /** Missing until migration 0017 has run; treat as 'team'. */
+  member_type?: MemberType
   created_at: string
   user_roles: { role: 'owner' | 'coach' | 'dancer' | 'parent' }[]
   guardian_links: { dancers: { id: string; full_name: string; birthdate: string | null } | null }[]
@@ -48,7 +63,7 @@ function db() {
 export async function listSignups(status: 'pending' | 'approved' | 'rejected') {
   const { data, error } = await db()
     .from('profiles')
-    .select('id,email,full_name,phone,account_type,status,avatar_path,created_at,user_roles!user_roles_user_id_fkey(role),guardian_links(dancers(id,full_name,birthdate)),member_agreements(agreement,version),self:dancers!dancers_user_id_fkey(birthdate)')
+    .select('*,user_roles!user_roles_user_id_fkey(role),guardian_links(dancers(id,full_name,birthdate)),member_agreements(agreement,version),self:dancers!dancers_user_id_fkey(birthdate)')
     .eq('status', status)
     .order('created_at', { ascending: status === 'pending' })
   if (error) throw error

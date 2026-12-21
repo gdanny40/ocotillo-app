@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { approveMember, deleteMember, listSignups, rejectMember, sendWelcomeEmail, setMemberRole, type SignupRow } from '../../lib/api'
+import { approveMember, deleteMember, listSignups, rejectMember, sendWelcomeEmail, setMemberRole, setMemberType, type SignupRow } from '../../lib/api'
 import { useLoad } from '../../lib/useLoad'
 import { LoadState } from '../../components/State'
 import { Avatar } from '../../components/Avatar'
 import { CURRENT_VERSION } from '../../lib/onboarding'
+import type { MemberType } from '../../lib/types'
 
 type Filter = 'pending' | 'approved' | 'rejected'
 
@@ -86,6 +87,20 @@ export function Signups() {
             )}
             <p className="muted" style={{ fontSize: 12 }}>Signed up {new Date(row.created_at).toLocaleDateString()}{ownBirthday(row) ? ` · Birthday ${ownBirthday(row)}` : ''}</p>
             {!row.user_roles?.some((u) => u.role === 'owner') && filter !== 'rejected' && <AgreementPills row={row} />}
+            {filter !== 'rejected' && !row.user_roles?.some((u) => u.role === 'owner' || u.role === 'coach') && (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+                <label htmlFor={`type-${row.id}`} style={{ margin: 0, whiteSpace: 'nowrap' }}>Type</label>
+                <select
+                  id={`type-${row.id}`}
+                  disabled={busy === row.id}
+                  value={row.member_type ?? 'team'}
+                  onChange={(e) => act(row, (id) => setMemberType(id, e.target.value as MemberType))}
+                >
+                  <option value="team">Team member</option>
+                  <option value="private">Private student</option>
+                </select>
+              </div>
+            )}
             {filter === 'approved' && !row.user_roles?.some((u) => u.role === 'owner') && (
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <label htmlFor={`role-${row.id}`} style={{ margin: 0, whiteSpace: 'nowrap' }}>Role</label>
@@ -132,10 +147,11 @@ export function Signups() {
 function AgreementPills({ row }: { row: SignupRow }) {
   const has = (k: 'welcome' | 'team') => (row.member_agreements ?? []).some((a) => a.agreement === k && a.version === CURRENT_VERSION[k])
   const coach = row.user_roles?.some((u) => u.role === 'coach')
+  const privateStudent = row.member_type === 'private'
   return (
     <p style={{ margin: '0 0 10px', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       <span className={`pill ${has('welcome') ? 'ok' : 'pending'}`}>{has('welcome') ? '✓' : '○'} Welcome read</span>
-      {!coach && <span className={`pill ${has('team') ? 'ok' : 'pending'}`}>{has('team') ? '✓' : '○'} Team agreement</span>}
+      {!coach && !privateStudent && <span className={`pill ${has('team') ? 'ok' : 'pending'}`}>{has('team') ? '✓' : '○'} Team agreement</span>}
     </p>
   )
 }

@@ -4,13 +4,14 @@ import { Header } from '../components/Header'
 import { AccountError } from '../components/AccountError'
 import { submitSignup } from '../lib/api'
 import { useSession } from '../lib/session'
-import type { AccountType, DancerInput } from '../lib/types'
+import type { AccountType, DancerInput, MemberType } from '../lib/types'
 
 /** Step 2: who is signing up. Parents add their dancer(s); dancers sign up themselves. */
 export function SignupDetails() {
   const { session, profile, refresh, loadError, loading } = useSession()
   const nav = useNavigate()
   const [type, setType] = useState<AccountType | null>(null)
+  const [memberType, setMemberType] = useState<MemberType | null>(null)
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [dancers, setDancers] = useState<DancerInput[]>([{ full_name: '', birthdate: null }])
@@ -35,6 +36,7 @@ export function SignupDetails() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!type) return
+    if (!memberType) { setError('Pick team member or private student.'); return }
     if (type === 'dancer' && !isAdult(birthdate)) {
       setError('You need to be 18 or older to have your own login. Under 18? A parent signs up and adds you.')
       return
@@ -46,7 +48,8 @@ export function SignupDetails() {
         fullName: fullName.trim(),
         phone: phone.trim() || null,
         dancers: type === 'parent' ? dancers.filter((d) => d.full_name.trim()) : [],
-        birthdate: type === 'dancer' ? birthdate : null
+        birthdate: type === 'dancer' ? birthdate : null,
+        memberType
       })
       await refresh()
       nav('/pending', { replace: true })
@@ -70,6 +73,21 @@ export function SignupDetails() {
               <button type="button" aria-pressed={type === 'parent'} onClick={() => setType('parent')}>I’m a parent</button>
             </div>
           </div>
+
+          {type && (
+            <div className="card">
+              <h3>{type === 'parent' ? 'Is your dancer joining a team?' : 'Are you joining a team?'}</h3>
+              <div className="choice" role="group" aria-label="Team member or private student">
+                <button type="button" aria-pressed={memberType === 'team'} onClick={() => { setMemberType('team'); setError(null) }}>
+                  Team member<span className="choice-sub">Company team practices</span>
+                </button>
+                <button type="button" aria-pressed={memberType === 'private'} onClick={() => { setMemberType('private'); setError(null) }}>
+                  Private student<span className="choice-sub">One-on-one lessons</span>
+                </button>
+              </div>
+              <p className="muted" style={{ fontSize: 12, margin: '8px 0 0' }}>Not sure? Pick either. Danny confirms it when he approves you.</p>
+            </div>
+          )}
 
           {type && (
             <div className="card">

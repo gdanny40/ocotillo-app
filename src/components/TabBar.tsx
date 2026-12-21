@@ -38,10 +38,18 @@ export const TABS: Record<Role, Tab[]> = {
   ]
 }
 
-export function TabBar({ role }: { role: Role }) {
+/** Private students (and their parents): privates, calendar and news. No teams, check-in or leaderboard. */
+export const PRIVATE_TABS: Tab[] = [
+  { to: '/app', label: 'Home', icon: 'home' },
+  { to: '/app/private', label: 'Privates', icon: 'user' },
+  { to: '/app/schedule', label: 'Schedule', icon: 'calendar' },
+  { to: '/app/news', label: 'News', icon: 'megaphone' }
+]
+
+export function TabBar({ role, isPrivate = false }: { role: Role; isPrivate?: boolean }) {
   return (
     <nav className="tabs" aria-label="Main">
-      {TABS[role].map((t) => (
+      {(isPrivate ? PRIVATE_TABS : TABS[role]).map((t) => (
         <NavLink key={t.to} to={t.to} end={t.to === '/app'} className={({ isActive }) => (isActive ? 'active' : '')}>
           <Icon name={t.icon} />
           {t.label}

@@ -510,7 +510,7 @@ function WeeklyManager({ sessions: all, onChange }: { sessions: WeeklySession[];
 
 // ---------- Page ----------
 export function Schedule() {
-  const { primaryRole } = useSession()
+  const { primaryRole, isPrivate } = useSession()
   const owner = primaryRole === 'owner'
   const events = useLoad(listEvents)
   const weekly = useLoad(listWeekly)
@@ -551,7 +551,9 @@ export function Schedule() {
   // Members see every team's classes; theirs are highlighted, and they can narrow to just theirs.
   const mineSet = !owner && (myTeams.data?.length ?? 0) > 0 ? new Set(myTeams.data!) : null
   const allSessions = weekly.data ?? []
-  const ss = justMine && mineSet ? allSessions.filter((x) => !x.team_id || mineSet.has(x.team_id)) : allSessions
+  // Private students see their privates, events and studio-wide classes, not team practices.
+  const ss = isPrivate ? allSessions.filter((x) => !x.team_id)
+    : justMine && mineSet ? allSessions.filter((x) => !x.team_id || mineSet.has(x.team_id)) : allSessions
 
   return (
     <>
@@ -599,7 +601,7 @@ export function Schedule() {
               onDelete={(e) => { if (window.confirm(`Delete “${e.title}”? This can’t be undone.`)) void change(() => deleteEvent(e)) }} />
           )}
           {owner && view === 'week' && <WeeklyManager sessions={ss} onChange={(fn) => void change(fn)} />}
-          {!owner && ss.length === 0 && view === 'week' && (
+          {!owner && !isPrivate && ss.length === 0 && view === 'week' && (
             <p className="muted" style={{ fontSize: 13 }}>Class and practice times will appear here once Danny adds them.</p>
           )}
           {view !== 'month' && isConfigured && <CalendarSync />}

@@ -7,10 +7,12 @@ import { TEAM_AGREEMENT_VERSION, WELCOME_VERSION } from '../content/onboarding'
 
 export const CURRENT_VERSION: Record<AgreementKey, number> = { welcome: WELCOME_VERSION, team: TEAM_AGREEMENT_VERSION }
 
-/** Which agreements this member has to complete. Danny signs nothing; coaches only read the welcome. */
+/** Which agreements this member has to complete. Danny signs nothing; coaches and private students only read the welcome. */
 export function requiredAgreements(primaryRole: Role | null, profile: Profile | null): AgreementKey[] {
   if (!profile || primaryRole === 'owner') return []
   if (primaryRole === 'coach') return ['welcome']
+  // Private students don't join a team, so there's no team agreement (dues, attendance) to sign.
+  if (profile.member_type === 'private') return ['welcome']
   return ['welcome', 'team']
 }
 

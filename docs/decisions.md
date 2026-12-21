@@ -49,3 +49,4 @@
 - **Private lessons** (`private_lessons`, migration 0009): members request one (Danny / Mayra / either, availability,
   focus, optional teammate); Danny or a coach approves with a time, or books one straight onto a dancer's calendar.
   Scheduled privates and scheduled make-ups both show on the Schedule calendar. $75 single, $350 for 5.
+- 2026-12-21: Members are a **team member** or a **private student** (profiles.member_type, migration 0017). Asked at signup, Danny sets/overrides it on Signups. Private students get Home / Privates / Schedule / News only: no team agreement, check-in, leaderboard, teams or missed-class flow, and their calendar hides team practices.
