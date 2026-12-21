@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useSession } from '../lib/session'
 import { Avatar } from './Avatar'
-import { DesertSky } from './DesertBloom'
 
 const SHOW_MS = 3600
 const FADE_MS = 500
 const KEY = 'ocotillo-welcomed'
 
 /**
- * Greets a member right after they sign in: dusk mountains, the ocotillo bloom,
+ * Greets a member right after they sign in: the real desert cover photo (mountains + ocotillo),
  * the wordmark, their photo (initials if none) and "Welcome, Name!".
  * Shown once per sign-in, keyed by Supabase's last_sign_in_at, so reopening the app
  * or refreshing a token doesn't replay it. Tap anywhere to skip.
@@ -48,8 +47,11 @@ export function WelcomeSplash() {
       aria-label={`Welcome${first ? `, ${first}` : ''}`}
       onClick={() => setPhase('out')}
     >
-      <DesertSky className="splash-sky" id="splash-dusk" />
-      <img className="splash-bloom" src="/brand/signature-bloom.svg" alt="" />
+      <picture>
+        <source srcSet="/brand/desert-splash.webp" type="image/webp" />
+        <img className="splash-photo-bg" src="/brand/desert-splash.jpg" alt="" />
+      </picture>
+      <div className="splash-shade" />
       <div className="splash-copy">
         <p className="eyebrow splash-eyebrow">Welcome to</p>
         <img className="splash-word" src="/brand/wordmark-gold.svg" alt="Ocotillo Dance Company" />
