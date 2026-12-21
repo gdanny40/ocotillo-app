@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { decodeImage, looksLikeImage } from './image'
 
 function db() {
   if (!supabase) throw new Error('Supabase is not configured yet.')
@@ -119,8 +120,8 @@ const MAX_EDGE = 1600
 
 /** Shrinks a flyer to at most 1600px on its long edge as JPEG. Re-encoding drops EXIF (incl. GPS). */
 async function toFlyerJpeg(file: File): Promise<Blob> {
-  if (!file.type.startsWith('image/')) throw new Error('Please choose an image (JPG, PNG or HEIC). For a PDF flyer, take a screenshot first.')
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  if (!looksLikeImage(file)) throw new Error('Please choose an image (JPG, PNG or HEIC). For a PDF flyer, take a screenshot first.')
+  const bmp = await decodeImage(file)
   const scale = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bmp.width * scale)
@@ -128,7 +129,7 @@ async function toFlyerJpeg(file: File): Promise<Blob> {
   const ctx = canvas.getContext('2d')!
   ctx.fillStyle = '#fff' // transparent PNGs would turn black in JPEG
   ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height)
+  ctx.drawImage(bmp.source, 0, 0, canvas.width, canvas.height)
   bmp.close()
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.85))
   if (!blob) throw new Error('Couldn’t process that image. Try another one.')
@@ -198,8 +199,10 @@ export async function saveEvent(input: EventInput, id: string | undefined, opts:
   const oldFlyer = input.flyer_path
   if (opts.flyer) flyer_path = await uploadFlyer(opts.flyer)
   else if (opts.flyer === null) flyer_path = null
+  // banner_path is set by migrations (app art), never from this form.
+  const { banner_path: _banner, ...rest } = input
   const row = {
-    ...input,
+    ...rest,
     title: input.title.trim(),
     location: input.location?.trim() || null,
     details: input.details?.trim() || null,

@@ -12,6 +12,7 @@ import { useSession } from '../lib/session'
 import { LoadState } from '../components/State'
 import { isConfigured } from '../lib/supabase'
 import { listAttendanceMarks, localDay, type AttendanceMark } from '../lib/points'
+import { errText } from '../lib/image'
 
 // Check-ins shown on the calendar: key `${sessionId}|${YYYY-MM-DD}`.
 const MarksCtx = createContext<{ marks: Map<string, AttendanceMark[]>; staff: boolean }>({ marks: new Map(), staff: false })
@@ -274,7 +275,7 @@ function CalendarSync() {
   async function load(reset = false) {
     setBusy(true); setMsg(null)
     try { setUrls(calendarFeedUrls(await myCalendarToken(reset))); if (reset) setMsg('New link made. The old one no longer works, so add the new one to your calendar again.') }
-    catch (e) { setMsg(e instanceof Error ? e.message : 'Couldn’t get your calendar link.') }
+    catch (e) { setMsg(errText(e, 'Couldn’t get your calendar link.')) }
     finally { setBusy(false) }
   }
 
@@ -335,7 +336,7 @@ function EventForm({ initial, id, teams, dancers, audience, onDone }: {
     try {
       await saveEvent(f, id, { flyer, teamIds: everyone ? [] : teamIds, dancerIds: everyone ? [] : dancerIds })
       onDone(true)
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Couldn’t save.') }
+    } catch (e) { setErr(errText(e, 'Couldn’t save.')) }
     finally { setBusy(false) }
   }
 
@@ -376,7 +377,7 @@ function EventForm({ initial, id, teams, dancers, audience, onDone }: {
       <input id="ev-loc" maxLength={200} placeholder="Albuquerque, NM" value={f.location ?? ''} onChange={(e) => set('location', e.target.value)} />
       <label htmlFor="ev-details">Details (optional)</label>
       <textarea id="ev-details" rows={6} maxLength={4000} value={f.details ?? ''} onChange={(e) => set('details', e.target.value)} />
-      <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>Tip: start a line with “## ” for a section people can tap open, and “- ” for a bullet.</p>
+      <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>Tip: start a line with “## ” for a section people can tap open (“### ” for one that starts open), and “- ” for a bullet.</p>
       <label htmlFor="ev-link">Website link (optional)</label>
       <input id="ev-link" type="url" placeholder="https://" value={f.link_url ?? ''} onChange={(e) => set('link_url', e.target.value)} />
       <label className="check"><input type="checkbox" checked={f.countdown} onChange={(e) => set('countdown', e.target.checked)} /> Show a countdown (“42 days to go”) on Home and here</label>
@@ -432,7 +433,7 @@ function WeeklyForm({ teams, onDone }: { teams: { id: string; name: string }[]; 
     try {
       await saveWeekly({ title, weekday, start_time: start, end_time: end || null, location: location || null, team_id: teamId || null, active_from: null, active_until: null })
       onDone(true)
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Couldn’t save.') }
+    } catch (e) { setErr(errText(e, 'Couldn’t save.')) }
     finally { setBusy(false) }
   }
 
@@ -510,7 +511,7 @@ export function Schedule() {
 
   async function change(fn: () => Promise<void>) {
     setErr(null)
-    try { await fn(); await Promise.all([events.reload(), weekly.reload(), audience.reload()]) } catch (e) { setErr(e instanceof Error ? e.message : 'That didn’t work.') }
+    try { await fn(); await Promise.all([events.reload(), weekly.reload(), audience.reload()]) } catch (e) { setErr(errText(e, 'That didn’t work.')) }
   }
 
   function done(saved: boolean) {

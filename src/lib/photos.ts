@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { decodeImage, looksLikeImage } from './image'
 
 const SIZE = 512
 
@@ -8,13 +9,13 @@ const SIZE = 512
  * which matters because many members are minors.
  */
 export async function toAvatarJpeg(file: File): Promise<Blob> {
-  if (!file.type.startsWith('image/')) throw new Error('Please choose a photo.')
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  if (!looksLikeImage(file)) throw new Error('Please choose a photo.')
+  const bmp = await decodeImage(file)
   const side = Math.min(bmp.width, bmp.height)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = SIZE
   const ctx = canvas.getContext('2d')!
-  ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, SIZE, SIZE)
+  ctx.drawImage(bmp.source, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, SIZE, SIZE)
   bmp.close()
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.85))
   if (!blob) throw new Error('Couldn’t process that photo. Try another one.')

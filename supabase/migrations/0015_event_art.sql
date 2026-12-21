@@ -22,3 +22,10 @@ update public.events
 update public.events
    set flyer_path = coalesce(flyer_path, '/events/albuquerque-energy-rhythm-flyer.jpg')
  where title = 'Energy & Rhythm 5 Year Anniversary Afro-Latin Weekender';
+
+-- Albuquerque: show both workshop schedules open on the event page ("### " = section that starts open).
+update public.events
+   set details = regexp_replace(details, '(^|\n)## ((Saturday Jan 9|Sunday Jan 10) · Workshops)', '\1### \2', 'g'),
+       updated_at = now()
+ where title = 'Energy & Rhythm 5 Year Anniversary Afro-Latin Weekender'
+   and details ~ '(^|\n)## (Saturday Jan 9|Sunday Jan 10) · Workshops';
