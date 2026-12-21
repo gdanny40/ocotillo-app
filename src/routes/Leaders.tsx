@@ -10,6 +10,7 @@ import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
 import { LoadState } from '../components/State'
 import { LevelBadge, LevelIcon } from '../components/LevelBadge'
+import { Avatar } from '../components/Avatar'
 
 type Filter = 'all' | 'lead' | 'follow'
 const ROLE_LABEL: Record<DanceRole, string> = { lead: 'Lead', follow: 'Follow', both: 'Both' }
@@ -27,12 +28,13 @@ function MyCard({ row, staff }: { row: LeaderRow; staff: boolean }) {
   return (
     <div className="card my-points">
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        <LevelIcon level={level} size="lg" />
+        <Avatar path={row.avatar_path} name={row.full_name} size={56} />
         <div style={{ flex: 1 }}>
           <p className="eyebrow" style={{ margin: 0 }}>{row.full_name} · #{row.rank} of {row.total}</p>
           <h3 style={{ margin: '2px 0' }}>{row.points} points</h3>
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>{level.name}{next ? ` · ${toNext} to ${next.name}` : ' · top level!'}</p>
         </div>
+        <LevelIcon level={level} size="lg" />
       </div>
       <div className="progress" aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>
       <p style={{ margin: '10px 0 0', fontSize: 13 }}>
@@ -188,6 +190,7 @@ export function Leaders() {
           {!staff && i > 0 && r.rank > 5 && shown[i - 1].rank <= 5 && <div className="lb-gap" aria-hidden="true">···</div>}
           <div className={`lb-row${r.is_mine && !staff ? ' me' : ''}`}>
             <span className="lb-rank">{filter === 'all' || !staff ? r.rank : i + 1}</span>
+            <Avatar path={r.avatar_path} name={r.full_name} size={36} />
             <LevelBadge points={r.points} size="sm" />
             <span className="lb-name">
               {r.full_name}
@@ -199,12 +202,12 @@ export function Leaders() {
                   {r.on_time} on time · {r.late} late · {r.absent} missed{r.excused ? ` · ${r.excused} excused` : ''}{r.bonus ? ` · ${signed(r.bonus)} bonus` : ''}{r.review ? ` · ${r.review} to confirm` : ''}
                 </span>
               )}
-            </span>
-            {staff && filter === 'all' && (
+                {staff && filter === 'all' && (
               <select aria-label={`Lead or follow for ${r.full_name}`} value={r.dance_role ?? ''} onChange={(e) => role(r.dancer_id, e.target.value)} className="lb-role">
                 <option value="">Role?</option><option value="lead">Lead</option><option value="follow">Follow</option><option value="both">Both</option>
               </select>
             )}
+            </span>
             <strong className="lb-pts">{r.points}</strong>
           </div>
           </Fragment>

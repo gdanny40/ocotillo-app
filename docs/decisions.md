@@ -50,3 +50,8 @@
   focus, optional teammate); Danny or a coach approves with a time, or books one straight onto a dancer's calendar.
   Scheduled privates and scheduled make-ups both show on the Schedule calendar. $75 single, $350 for 5.
 - 2026-12-21: Members are a **team member** or a **private student** (profiles.member_type, migration 0017). Asked at signup, Danny sets/overrides it on Signups. Private students get Home / Privates / Schedule / News only: no team agreement, check-in, leaderboard, teams or missed-class flow, and their calendar hides team practices.
+- **Leaderboard photos (Danny, 2026-12-20):** rows show profile photos. Approved members can now see each other's
+  photos (avatars bucket read policy, migration 0018). Under-18 dancers have no login, so always initials.
+- **Private students are off the leaderboard** (`profiles.member_type = 'private'`, own login or the parent's).
+- **Points start 2026-12-21:** the first schedule load marked everyone absent for the Dec 20 practice, before
+  check-in was used. Attendance now has "Excuse everyone not here" per class for the same situation later.

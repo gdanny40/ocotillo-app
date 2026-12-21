@@ -220,7 +220,7 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 .lb-name { flex: 1; min-width: 0; }
 .lb-sub { display: block; font-size: 11.5px; color: var(--muted); }
 .lb-pts { min-width: 36px; text-align: right; }
-.lb-role { flex: none !important; width: 84px; min-height: 34px; padding: 0 6px; font-size: 13px; }
+.lb-role { display: block; flex: none !important; width: 96px; min-height: 30px; padding: 0 6px; font-size: 13px; margin-top: 4px; }
 /* Six tabs (Danny's view) on a narrow phone */
 .tabs:has(a:nth-child(6)) a { letter-spacing: .03em; font-size: 9.5px; }
 .lb-gap { text-align: center; color: var(--muted); letter-spacing: .3em; padding: 2px 0; border-top: 1px solid var(--line); }
@@ -354,3 +354,4 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
   color: var(--champagne); font: 700 13px var(--font-body); letter-spacing: .08em; text-transform: uppercase;
 }
 .ev-countdown .big { font: 400 40px/1 var(--font-display); color: var(--gold); letter-spacing: 0; text-transform: none; }
+.lb-row > .lvl { width: 46px; justify-content: flex-start; }
