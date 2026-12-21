@@ -36,7 +36,7 @@ function SessionRow({ s, date }: { s: WeeklySession; date: Date }) {
   return (
     <div className="cal-item session">
       <span className="cal-time">{fmtTimeRange(s.start_time, s.end_time)}</span>
-      <span><strong>{s.title}</strong>{s.teams?.name && s.teams.name !== s.title ? ` · ${s.teams.name}` : ''}{s.location ? <span className="muted"> · {s.location}</span> : null}<MarkPill s={s} date={date} /></span>
+      <span><strong>{s.title}</strong>{s.tentative && <span className="pill pending" style={{ marginLeft: 6 }}>Tentative</span>}{s.teams?.name && s.teams.name !== s.title ? ` · ${s.teams.name}` : ''}{s.location ? <span className="muted"> · {s.location}</span> : null}<MarkPill s={s} date={date} /></span>
     </div>
   )
 }
@@ -411,11 +411,13 @@ function WeeklyForm({ teams, onDone }: { teams: { id: string; name: string }[]; 
   )
 }
 
-function WeeklyManager({ sessions, onChange }: { sessions: WeeklySession[]; onChange: (fn: () => Promise<void>) => void }) {
-  if (sessions.length === 0) return null
+function WeeklyManager({ sessions: all, onChange }: { sessions: WeeklySession[]; onChange: (fn: () => Promise<void>) => void }) {
+  // Team practice times are managed on the Teams tab; only company-wide classes are listed here.
+  const sessions = all.filter((s) => !s.team_id)
+  if (sessions.length === 0) return <p className="muted" style={{ fontSize: 13 }}>Team practice times are set on each team in the Teams tab.</p>
   return (
     <div className="card">
-      <p className="eyebrow" style={{ margin: '0 0 6px' }}>Weekly schedule</p>
+      <p className="eyebrow" style={{ margin: '0 0 6px' }}>Classes for everyone</p>
       {sessions.map((s) => (
         <div key={s.id} className="row">
           <span><strong>{WEEKDAYS[s.weekday].slice(0, 3)}</strong> {fmtTimeRange(s.start_time, s.end_time)} · {s.title}{s.teams?.name ? ` (${s.teams.name})` : ''}</span>
