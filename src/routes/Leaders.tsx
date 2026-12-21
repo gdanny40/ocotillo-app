@@ -169,10 +169,10 @@ export function Leaders() {
       {mine.map((r) => <MyCard key={r.dancer_id} row={r} staff={false} />)}
 
       <div className="card">
-        {(teams.data?.length ?? 0) > 1 && (
+        {(teams.data ?? []).filter((t) => !t.coming_soon && (staff || t.team_memberships.length > 0)).length > 1 && (
           <select aria-label="Team" value={team} onChange={(e) => setTeam(e.target.value)} style={{ marginBottom: 8, width: '100%' }}>
             <option value="">{staff ? 'Whole company' : 'All my teams'}</option>
-            {teams.data!.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            {teams.data!.filter((t) => !t.coming_soon && (staff || t.team_memberships.length > 0)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         )}
         <div className="seg" role="tablist" aria-label="Show">

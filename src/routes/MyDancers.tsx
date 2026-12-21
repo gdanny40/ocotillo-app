@@ -1,8 +1,26 @@
-import { listMyDancers } from '../lib/api'
+import { listComingSoon, listMyDancers } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { LoadState } from '../components/State'
 
-export function MyDancers({ title = 'My dancers', eyebrow = 'Family' }: { title?: string; eyebrow?: string }) {
+function ComingSoon() {
+  const { data } = useLoad(listComingSoon)
+  if (!data?.length) return null
+  return (
+    <>
+      <p className="eyebrow" style={{ marginTop: 22 }}>Coming soon</p>
+      {data.map((t) => (
+        <div className="card teaser" key={t.id}>
+          <span className="pill pending">Coming soon</span>
+          <h3 style={{ marginTop: 8 }}>{t.name}</h3>
+          {t.style && <p className="muted" style={{ margin: '0 0 4px' }}>{t.style}</p>}
+          {t.teaser && <p style={{ margin: 0 }}>{t.teaser}</p>}
+        </div>
+      ))}
+    </>
+  )
+}
+
+export function MyDancers({ title = 'My dancers', eyebrow = 'Family', showComingSoon = false }: { title?: string; eyebrow?: string; showComingSoon?: boolean }) {
   const { data, error, loading } = useLoad(listMyDancers)
   return (
     <>
@@ -20,6 +38,7 @@ export function MyDancers({ title = 'My dancers', eyebrow = 'Family' }: { title?
           </div>
         )
       })}
+      {showComingSoon && <ComingSoon />}
     </>
   )
 }

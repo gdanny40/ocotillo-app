@@ -5,7 +5,7 @@ import { useOnboarding } from '../lib/onboarding'
 import { listMissedClasses } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { MissedClassCard } from '../components/MissedClassCard'
-import { fmtEventDates, fmtTime, listAnnouncements, listEvents } from '../lib/news'
+import { countdownLabel, daysUntil, fmtEventDates, fmtTime, listAnnouncements, listEvents } from '../lib/news'
 import { AnnouncementCard } from './News'
 import { nextEvent } from './Schedule'
 import { leaderboard } from '../lib/points'
@@ -35,9 +35,23 @@ function Highlights() {
   const events = useLoad(listEvents)
   const latest = news.data?.[0]
   const next = events.data ? nextEvent(events.data) : null
+  // Big competitions get a countdown card (soonest first, at most two).
+  const countdowns = (events.data ?? []).filter((e) => e.countdown && daysUntil(e) !== null)
+    .sort((a, b) => daysUntil(a)! - daysUntil(b)!).slice(0, 2)
   return (
     <>
-      {next && (
+      {countdowns.map((e) => {
+        const n = daysUntil(e)!
+        return (
+          <Link key={e.id} to="/app/schedule" className="card countdown-card" style={linkCard} aria-label={`${e.title}: ${countdownLabel(n)}`}>
+            <div className="big">{n > 1 ? n : countdownLabel(n)}</div>
+            {n > 1 && <p className="eyebrow" style={{ margin: '4px 0 0', color: 'var(--gold-soft)' }}>days to go</p>}
+            <h3>{e.title}</h3>
+            <p style={{ margin: 0, color: 'var(--gold-soft)', fontSize: 13 }}>{fmtEventDates(e)}{e.location ? ` · ${e.location}` : ''}</p>
+          </Link>
+        )
+      })}
+      {next && !countdowns.some((c) => c.id === next.id) && (
         <Link to="/app/schedule" className="card" style={linkCard}>
           <p className="eyebrow" style={{ margin: '0 0 6px' }}>Next up</p>
           <h3>{next.title}</h3>

@@ -22,6 +22,8 @@ export interface CalEvent {
   link_url: string | null
   team_id: string | null // legacy, always null now: audience lives in event_audience
   flyer_path: string | null
+  /** Show "X days to go" (big competitions). */
+  countdown: boolean
   teams?: { name: string } | null
 }
 
@@ -152,7 +154,7 @@ export async function flyerUrl(path: string): Promise<string | null> {
 }
 
 // ---------- Events ----------
-const EVENT_COLS = 'id,title,kind,status,starts_on,ends_on,start_time,location,details,link_url,team_id,flyer_path,teams(name)'
+const EVENT_COLS = 'id,title,kind,status,starts_on,ends_on,start_time,location,details,link_url,team_id,flyer_path,countdown,teams(name)'
 
 /** All events the user can see. Undated (TBA) events come last. */
 export async function listEvents() {
@@ -331,6 +333,18 @@ export function sessionsOnDay(list: WeeklySession[], d: Date) {
     && (!s.active_from || key >= s.active_from)
     && (!s.active_until || key <= s.active_until)
     && !(s.class_cancellations ?? []).some((c) => c.class_date === key))
+}
+
+/** Whole days from today until the event starts (0 = today), or null if it has started/has no date. */
+export function daysUntil(e: Pick<CalEvent, 'starts_on'>) {
+  if (!e.starts_on) return null
+  const t = new Date(); const today = new Date(t.getFullYear(), t.getMonth(), t.getDate())
+  const n = Math.round((parseDay(e.starts_on).getTime() - today.getTime()) / 86400000)
+  return n >= 0 ? n : null
+}
+
+export function countdownLabel(n: number) {
+  return n === 0 ? 'Today!' : n === 1 ? 'Tomorrow!' : `${n} days to go`
 }
 
 // ---------- Calendar apps ----------

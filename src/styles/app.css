@@ -290,3 +290,13 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 .rich summary::-webkit-details-marker { display: none; }
 .rich summary::after { content: '+'; color: var(--gold); font-weight: 700; }
 .rich details[open] summary::after { content: '–'; }
+/* Calendar: own team highlighted, other teams quieter */
+.cal-item.mine { border-left-color: var(--oxblood); border-left-width: 4px; background: #f6ece4; border-radius: 0 8px 8px 0; }
+.cal-item.other { opacity: .62; border-left-color: #cbbfae; }
+.dot.ot { background: #b9ad9c; }
+.seg-sm button { min-height: 32px; font-size: 11px; }
+.countdown { display: inline-block; margin: 4px 0 2px; padding: 4px 10px; border-radius: 99px; background: var(--oxblood); color: var(--champagne); border: 1px solid var(--gold); font: 700 12px var(--font-body); letter-spacing: .06em; }
+.countdown-card { text-align: center; background: var(--cloth); color: var(--champagne); border-color: var(--gold); }
+.countdown-card .big { font-family: var(--font-display); font-size: 54px; line-height: 1; color: var(--gold); }
+.countdown-card h3 { color: var(--champagne); margin-top: 6px; }
+.card.teaser { border-style: dashed; border-color: var(--gold); background: linear-gradient(135deg, #fbf6ec, #f3e7d6); }
