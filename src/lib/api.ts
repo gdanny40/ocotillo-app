@@ -60,6 +60,32 @@ export async function approveMember(profileId: string) {
   if (error) throw error
 }
 
+/** Asks the server to email the member their branded welcome. Returns an error message, or null if sent. */
+export async function sendWelcomeEmail(profileId: string): Promise<string | null> {
+  const { data } = await db().auth.getSession()
+  const token = data.session?.access_token
+  if (!token) return 'Not signed in.'
+  try {
+    const r = await fetch('/api/welcome', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ profileId })
+    })
+    if (r.ok) return null
+    const j = await r.json().catch(() => ({}))
+    return j.error ?? `Error ${r.status}`
+  } catch {
+    return 'Couldn’t reach the email service.'
+  }
+}
+
+/** Permanently deletes a member (not the owner). Removes their photo first, then everything else. */
+export async function deleteMember(profileId: string, avatarPath: string | null) {
+  if (avatarPath) await db().storage.from('avatars').remove([avatarPath])
+  const { error } = await db().rpc('delete_member', { p_profile: profileId })
+  if (error) throw error
+}
+
 export async function setMemberRole(profileId: string, role: 'dancer' | 'parent' | 'coach') {
   const { error } = await db().rpc('set_member_role', { p_profile: profileId, p_role: role })
   if (error) throw error

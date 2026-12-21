@@ -300,3 +300,6 @@ label.check input { width: 20px; min-height: 20px; height: 20px; }
 .countdown-card .big { font-family: var(--font-display); font-size: 54px; line-height: 1; color: var(--gold); }
 .countdown-card h3 { color: var(--champagne); margin-top: 6px; }
 .card.teaser { border-style: dashed; border-color: var(--gold); background: linear-gradient(135deg, #fbf6ec, #f3e7d6); }
+
+.danger-zone { margin-top: 12px; padding: 12px; border-radius: 10px; border: 1px solid #e0b4b4; background: #fbf0ee; font-size: 14px; }
+.btn.danger { background: var(--bloom); border-color: var(--bloom); color: #fff; }
