@@ -1,5 +1,5 @@
 {
-  "rewrites": [{ "source": "/((?!assets/|brand/|icons/|sw.js|workbox-|manifest.webmanifest|registerSW.js).*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!api/|assets/|brand/|icons/|sw.js|workbox-|manifest.webmanifest|registerSW.js).*)", "destination": "/index.html" }],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
   ]
